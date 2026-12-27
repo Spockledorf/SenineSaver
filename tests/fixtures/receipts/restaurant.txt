@@ -1,0 +1,14 @@
+Welcome to
+Luna's Taqueria
+Table 12   Server: Kim
+Jul 3, 2026 7:15PM
+
+3 Tacos al Pastor     $11.25
+1 Horchata             $3.50
+1 Churros              $5.00
+
+Sub Total             $19.75
+Sales Tax              $1.63
+Total                 $21.38
+
+Suggested tip 18% $3.56

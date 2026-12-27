@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Senine Saver</title>
+<meta name="description" content="An every-dollar budget and spending tracker.">
+<!-- Nothing can be loaded from or sent to anywhere but this app and GitHub's gist hosts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob: https://localhost; font-src 'self' file:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#EBF0F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F4E79'/%3E%3Cpath d='M7 11a9 3.7 0 1 1 18 0a9 3.7 0 1 1-18 0zM7 11v5a9 3.7 0 0 0 18 0v-5M7 16v5a9 3.7 0 0 0 18 0v-5' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Senine Saver">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="gate" id="gate" hidden><div class="gate-card" id="gate-body"></div></div>
+<div id="app" hidden>
+  <div class="side">
+    <div class="brand" id="brand"></div>
+    <nav class="nav" id="nav" aria-label="Main"></nav>
+    <div class="side-foot" id="sync-foot" role="status"></div>
+  </div>
+  <main id="main" tabindex="-1"></main>
+  <div class="fab" id="fab"></div>
+</div>
+<div id="toast" popover="manual" role="status"></div>
+<noscript>Senine Saver needs JavaScript.</noscript>
+<script src="js/core/money.js"></script>
+<script src="js/core/dates.js"></script>
+<script src="js/core/ids.js"></script>
+<script src="js/core/model.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/budget.js"></script>
+<script src="js/core/cards.js"></script>
+<script src="js/core/split.js"></script>
+<script src="js/core/ledger.js"></script>
+<script src="js/core/reminders.js"></script>
+<script src="js/core/receipt-parser.js"></script>
+<script src="js/core/crypto.js"></script>
+<script src="js/core/sync.js"></script>
+<script src="js/core/backup.js"></script>
+<script src="js/ui/base.js"></script>
+<script src="js/ui/native.js"></script>
+<script src="js/ui/dashboard.js"></script>
+<script src="js/ui/budget.js"></script>
+<script src="js/ui/transactions.js"></script>
+<script src="js/ui/editor.js"></script>
+<script src="js/ui/methods.js"></script>
+<script src="js/ui/goals.js"></script>
+<script src="js/ui/categories.js"></script>
+<script src="js/ui/settings.js"></script>
+<script src="js/ui/setup.js"></script>
+<script src="js/ui/app.js"></script>
+</body>
+</html>

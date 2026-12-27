@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="snap_receipt"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_snap"
+        android:shortcutShortLabel="@string/shortcut_snap">
+        <intent
+            android:action="io.github.spockledorf.seninesaver.SNAP_RECEIPT"
+            android:targetPackage="io.github.spockledorf.seninesaver"
+            android:targetClass="io.github.spockledorf.seninesaver.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_purchase"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="io.github.spockledorf.seninesaver.ADD_PURCHASE"
+            android:targetPackage="io.github.spockledorf.seninesaver"
+            android:targetClass="io.github.spockledorf.seninesaver.ShortcutActivity" />
+    </shortcut>
+</shortcuts>

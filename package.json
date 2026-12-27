@@ -1,0 +1,11 @@
+{
+  "name": "seninesaver",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Every-dollar budget and spending tracker for Windows and Android",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/ui.mjs",
+    "serve": "node scripts/serve.mjs"
+  }
+}
