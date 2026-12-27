@@ -80,6 +80,8 @@ const px = '/_capacitor_file_/shot.jpg';
       }) },
       Filesystem: { writeFile: log('FS.write', o => { files[o.path] = 1; return { uri: 'file:///x/' + o.path }; }), deleteFile: log('FS.delete'), getUri: async o => ({ uri: 'file:///x/' + o.path }) },
       Share: { share: log('Share') },
+      Look: { palette: async () => ({ accent1_100: '#ADF0D0', accent1_200: '#4CDF99', accent1_300: '#22C376', accent1_500: '#188852', accent1_600: '#136C41', accent1_700: '#0E5131', accent3_200: '#C5C2EB', accent3_600: '#544DC4', neutral1_10: '#FBFCFC', neutral1_50: '#EDF1EF', neutral1_100: '#DBE4E0', neutral1_800: '#26332D', neutral1_900: '#161D1A', neutral2_200: '#C6C6C6', neutral2_300: '#ABABAB', neutral2_400: '#909090', neutral2_500: '#767676', neutral2_700: '#464646' }) },
+      SystemBars: { setStyle: log('Bars.style') },
     },
   };
   window.pendingNotes = () => [...pending.values()];
@@ -89,6 +91,7 @@ try {
   console.log('Windows app');
   const w = await open({ viewport: { width: 1280, height: 900 } });
   at('first run');
+  assert.equal(await w.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none', 'no ring around the heading');
   await shot(w, '01-welcome');
   await w.getByRole('button', { name: 'Set up a new budget' }).click();
   await w.getByLabel('Add your own to Personal (separate with commas)').fill('Gifts, Books');
@@ -290,6 +293,22 @@ try {
   at('typed entry on the phone');
   await add(p, { amount: '8.25', payee: 'Taqueria', category: 'Eating out', method: 'Cash' }); await gone(p);
   await shot(p, '25-phone-dashboard');
+
+  at('colors: the phone’s own, and each device keeps its own choice');
+  const bg = x => x.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await bg(p), 'rgb(237, 241, 239)'); assert.equal(await bg(w), 'rgb(235, 240, 245)');
+  await go(p, 'Settings');
+  assert.equal(await p.getByLabel('Color theme').inputValue(), 'phone');
+  assert.equal(await w.getByLabel('Color theme').locator('option').count(), 4, 'a browser has no phone colors to offer');
+  await p.getByLabel('Light or dark').selectOption('dark'); assert.equal(await bg(p), 'rgb(22, 29, 26)');
+  assert.deepEqual(await p.evaluate(() => window.calls.filter(c => c[0] === 'Bars.style').at(-1)[1]), { style: 'DARK' });
+  await p.getByLabel('Accent color').fill('#112233'); await has(p, 'Hard to read in dark mode');
+  await shot(p, '26-phone-colors');
+  await p.getByRole('button', { name: 'Use the theme’s own' }).click();
+  assert.equal(await p.getByLabel('Accent color').inputValue(), '#4cdf99');
+  await p.getByLabel('Color theme').selectOption('warm'); assert.equal(await bg(p), 'rgb(26, 24, 21)');
+  await p.reload(); await p.waitForFunction(() => !document.querySelector('#app').hidden); assert.equal(await bg(p), 'rgb(26, 24, 21)');
+  assert.equal(await bg(w), 'rgb(235, 240, 245)');
 
   at('both devices end up the same');
   await go(p, 'Settings'); await p.getByRole('button', { name: 'Sync now' }).click(); await has(p, 'Up to date.');

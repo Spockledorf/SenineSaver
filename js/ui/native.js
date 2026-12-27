@@ -12,6 +12,7 @@
   const closeDialogs = () => SS.ui.$$('dialog[open]').forEach(d => d.close());
 
   N.start = async () => {
+    await SS.look.refresh();
     photos = new Set((await SS.app.store.db.get('photos')) || []);
     ready = true;
     const w = waiting; waiting = []; w.forEach(f => f());
@@ -162,5 +163,5 @@
     try { await P.Share.share({ title: name, files: [uri] }); return true; }
     catch (e) { if (/cancel/i.test((e && e.message) || '')) return false; throw e; }
   };
-  N.resume = async () => { if (on) { await N.refreshPermission(); N.replan(); takeShortcut(); } };
+  N.resume = async () => { if (on) { SS.look.refresh().then(SS.ui.fillLook); await N.refreshPermission(); N.replan(); takeShortcut(); } };
 })(globalThis);

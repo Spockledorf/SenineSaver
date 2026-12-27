@@ -4,27 +4,23 @@
 @font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(../fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
 :root{
-  --paper:#EBF0F5; --sheet:#F9FBFD; --rule:#C9D5E0; --rule-strong:#84A0B8;
-  --ink:#16293B; --muted:#4D6377;
-  --brand:#1F4E79; --brand-press:#173C5E; --brand-wash:#D8E5F1; --on-brand:#FFFFFF;
-  --bar:#3A76AB; --bar-quiet:#A9C3DA;
-  --red:#A8322A; --red-press:#8D2821; --red-wash:#F6DFDB; --on-red:#FFFFFF;
-  --amber:#7A5208; --amber-wash:#F6E7C4;
-  --focus:#1F5FBF; --scrim:rgba(14,28,42,.5);
+  color-scheme:light dark;
+  /* light-dark(in light, in dark). Color themes replace these: see js/core/colors.js. */
+  --paper:light-dark(#EBF0F5,#0E161E); --sheet:light-dark(#F9FBFD,#15212C);
+  --rule:light-dark(#C9D5E0,#293B4B); --rule-strong:light-dark(#84A0B8,#4A6780);
+  --ink:light-dark(#16293B,#DCE6EF); --muted:light-dark(#4D6377,#9BB0C2);
+  --brand:light-dark(#1F4E79,#7FB3DF); --brand-press:light-dark(#173C5E,#9AC4E8);
+  --brand-wash:light-dark(#D8E5F1,#1C344A); --on-brand:light-dark(#FFFFFF,#07121C);
+  --bar:light-dark(#3A76AB,#5E9BCF); --bar-quiet:light-dark(#A9C3DA,#35536D);
+  --red:light-dark(#A8322A,#F0887B); --red-press:light-dark(#8D2821,#F5A094);
+  --red-wash:light-dark(#F6DFDB,#40231F); --on-red:light-dark(#FFFFFF,#1A0906);
+  --amber:light-dark(#7A5208,#E9BE68); --amber-wash:light-dark(#F6E7C4,#3A2E15);
+  --focus:light-dark(#1F5FBF,#8AB4FF); --scrim:light-dark(rgba(14,28,42,.5),rgba(0,0,0,.62));
   --font:Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-c:"Barlow Condensed","Arial Narrow","Roboto Condensed",Barlow,system-ui,sans-serif;
-  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
-  --paper:#0E161E; --sheet:#15212C; --rule:#293B4B; --rule-strong:#4A6780;
-  --ink:#DCE6EF; --muted:#9BB0C2;
-  --brand:#7FB3DF; --brand-press:#9AC4E8; --brand-wash:#1C344A; --on-brand:#07121C;
-  --bar:#5E9BCF; --bar-quiet:#35536D;
-  --red:#F0887B; --red-press:#F5A094; --red-wash:#40231F; --on-red:#1A0906;
-  --amber:#E9BE68; --amber-wash:#3A2E15;
-  --focus:#8AB4FF; --scrim:rgba(0,0,0,.62);
-  color-scheme:dark;
-}}
+:root[data-mode=light]{color-scheme:light}
+:root[data-mode=dark]{color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--font);font-variant-numeric:tabular-nums;min-height:100dvh;-webkit-tap-highlight-color:transparent}
@@ -37,6 +33,8 @@ h2{font:600 22px/1.2 var(--font-c)}
 h3{font:600 17px/1.3 var(--font)}
 a{color:var(--brand);font-weight:600}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Headings and pages the app moves to for screen readers. They can't be reached with Tab, so they need no ring. */
+[tabindex="-1"]:focus-visible{outline:none}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .muted{color:var(--muted)}
@@ -67,6 +65,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .field:first-child{margin-top:0}
 input[type=text],input[type=search],input[type=date],input[type=time],input[type=password],input:not([type]),select,textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;min-height:46px;border:1px solid var(--rule-strong);border-radius:10px;background:var(--paper);font-size:17px;font-weight:400}
 textarea{min-height:70px;resize:vertical}
+input[type=color]{width:64px;height:44px;padding:4px;border:1px solid var(--rule-strong);border-radius:10px;background:var(--paper);cursor:pointer}
 input.bad,select.bad{border-color:var(--red);outline:1px solid var(--red)}
 .unsure{border-color:var(--amber)!important;background:var(--amber-wash)!important}
 .unsure-note{color:var(--amber);font-size:14px;font-weight:600;margin-top:4px;display:block}

@@ -8,7 +8,7 @@
   function keyOf(el) {
     if (!el || !$('#main').contains(el)) return null;
     const d = el.dataset;
-    for (const k of ['assign', 'filter', 'setting']) if (d[k] !== undefined) return `[data-${k}="${CSS.escape(d[k])}"]`;
+    for (const k of ['assign', 'filter', 'setting', 'look']) if (d[k] !== undefined) return `[data-${k}="${CSS.escape(d[k])}"]`;
     return d.act ? `[data-act="${d.act}"]` + ['id', 'step', 'cat', 'card', 'group'].filter(k => d[k]).map(k => `[data-${k}="${CSS.escape(d[k])}"]`).join('') : null;
   }
   app.render = () => {

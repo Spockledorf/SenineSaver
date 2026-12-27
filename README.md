@@ -41,6 +41,7 @@ data is ever in either.
 - **Splits:** a purchase can cover several categories by typing amounts, by items, or from a receipt. Tax, fees and discounts are shared across the items in proportion.
 - **Receipts (Android app):** tap **Snap**, photograph the receipt, check what was read, then save. The phone reads the photo itself. If reading fails, type the total and keep the photo.
 - **Goals:** a target amount and date tied to a category, with the amount needed each month.
+- **Colors:** in Settings, pick light or dark, a color theme and an accent color. On Android 12 or newer, the app starts with the phone's own colors and follows them when they change. Each device keeps its own choice; it isn't synced or in backups.
 
 ## Where your data lives
 

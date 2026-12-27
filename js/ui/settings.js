@@ -77,6 +77,30 @@
     return '';
   }
 
+  /* ---------------- colors ---------------- */
+  function lookSection() {
+    const k = SS.look.get(), pick = (key, label, list, now) => `<label class="field">${label}<select data-look="${key}">${list.map(([v, l]) => SS.ui.opt(v, l, v === now)).join('')}</select></label>`;
+    return `<section class="set"><h2>Colors</h2><p class="hint">Kept on ${here()} only. Your other devices can look different.</p>
+        ${pick('mode', 'Light or dark', [['', `Match ${here()}`], ['light', 'Light'], ['dark', 'Dark']], k.mode)}
+        ${pick('theme', 'Color theme', SS.look.themes(), k.theme)}
+        <label class="field" for="look-accent">Accent color</label>
+        <div class="btnrow" style="margin-top:6px"><input type="color" id="look-accent" data-look="accent" value="${k.accent}"><button type="button" class="btn" data-act="look-accent"${k.own ? '' : ' hidden'}>Use the theme’s own</button></div>
+        <p class="hint" id="look-note" role="status">${esc(k.note)}</p></section>`;
+  }
+  /* Updates the boxes in place, so an open color picker isn't taken away. */
+  function fillLook() {
+    const box = $('#look-accent');
+    if (!box) return;
+    const k = SS.look.get(), theme = $('[data-look=theme]');
+    theme.innerHTML = SS.look.themes().map(([v, l]) => SS.ui.opt(v, l, v === k.theme)).join('');
+    if (box.value !== k.accent.toLowerCase()) box.value = k.accent;
+    $('[data-act=look-accent]').hidden = !k.own;
+    $('#look-note').textContent = k.note;
+  }
+  document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.look; if (k) { SS.look.change(k, e.target.value); fillLook(); } });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fillLook);
+  actions['look-accent'] = () => { SS.look.change('accent', ''); fillLook(); $('#look-accent').focus(); };
+
   /* ---------------- screen ---------------- */
   views.settings = {
     title: 'Settings', icon: 'settings',
@@ -89,6 +113,7 @@
       <section class="set"><h2>Tithing</h2><label class="field">Percent of each paycheck<input type="text" inputmode="decimal" data-setting="tithingRatePercent" value="${s.tithingRatePercent}"></label>
         <p class="hint">Changing this affects new paychecks only.</p>
         <label class="check"><input type="checkbox" data-setting="tithingReminderOn"${s.tithingReminderOn ? ' checked' : ''}><span>Remind me on Sundays when tithing is owed</span></label></section>
+      ${lookSection()}
       <section class="set"><h2>Sync between devices</h2>
         ${S.on ? `<p role="status" id="sync-status">${esc(syncText(S))}</p><div class="btnrow" style="margin-top:12px">${S.state === 'locked' ? '<button type="button" class="btn primary" data-act="sync-unlock">Unlock sync</button>' : S.state === 'needs-passphrase' ? '<button type="button" class="btn primary" data-act="sync-new">Enter new passphrase</button>' : '<button type="button" class="btn primary" data-act="sync-now">Sync now</button><button type="button" class="btn" data-act="sync-pass">Change passphrase</button>'}<button type="button" class="btn" data-act="sync-off">Turn off sync</button></div>`
           : `<p>Keep the same budget on all your devices. Your data is locked with a passphrase, then saved to a secret gist in your GitHub account. Receipt photos stay on the phone that took them.</p><button type="button" class="btn primary" style="margin-top:12px" data-act="sync-on">Turn on sync</button>`}</section>
@@ -135,5 +160,5 @@
     return true;
   }
   actions.restore = restore;
-  Object.assign(SS.ui, { syncText, syncBanner, connect, restore });
+  Object.assign(SS.ui, { syncText, syncBanner, connect, restore, fillLook });
 })(globalThis);
