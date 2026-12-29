@@ -101,6 +101,28 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fillLook);
   actions['look-accent'] = () => { SS.look.change('accent', ''); fillLook(); $('#look-accent').focus(); };
 
+  /* ---------------- app lock ---------------- */
+  function lockSection() {
+    if (!SS.native.on) return '';
+    const k = SS.native.lock, after = [[0, 'Every time'], [1, 'After 1 minute away'], [5, 'After 5 minutes away'], [15, 'After 15 minutes away']];
+    return `<section class="set"><h2>App lock</h2>
+        ${k.available || k.on ? `<label class="check"><input type="checkbox" data-lock="on"${k.on ? ' checked' : ''}><span>Unlock with your fingerprint</span></label>
+        <p class="hint">Your face or the phone’s PIN works too. This is for this phone only.</p>
+        ${k.on ? `<label class="field">Ask again<select data-lock="minutes">${after.map(([v, l]) => SS.ui.opt(v, l, v === k.minutes)).join('')}</select></label>` : ''}`
+    : '<p class="hint">To use your fingerprint here, first set a screen lock in your phone’s settings.</p>'}</section>`;
+  }
+  document.addEventListener('change', async e => {
+    const k = e.target.dataset && e.target.dataset.lock;
+    if (!k || SS.ui.state.drawing) return;
+    const was = SS.native.lock;
+    try {
+      const now = await SS.native.setLock(k === 'on' ? { on: e.target.checked } : { minutes: +e.target.value });
+      if (now.on !== was.on) toast(now.on ? 'The app lock is on.' : 'The app lock is off.');
+      else if (now.minutes !== was.minutes) toast('Saved.');
+    } catch (err) { toast(SS.ui.friendly(err)); }
+    if (state.view === 'settings') SS.app.render();        // a cancelled change puts the box back
+  });
+
   /* ---------------- screen ---------------- */
   views.settings = {
     title: 'Settings', icon: 'settings',
@@ -115,6 +137,7 @@
         <label class="check"><input type="checkbox" data-setting="tithingReminderOn"${s.tithingReminderOn ? ' checked' : ''}><span>Remind me on Sundays when tithing is owed</span></label>
         ${L.fastCategory() ? `<label class="field">Usual fast offering in a church payment<input type="text" inputmode="decimal" data-setting="fastOfferingCents" value="${SS.money.plain(s.fastOfferingCents)}"></label>
         <p class="hint">When you import a church payment, this much goes to ${esc(L.fastCategory().name)} and the rest to ${esc(L.categoryName(SS.model.FIXED.tithing))}. Enter 0 to stop splitting them.</p>` : ''}${L.unsplitGifts().length ? `<button type="button" class="btn" style="margin-top:12px" data-act="gifts-split">Split past church payments</button>` : ''}</section>
+      ${lockSection()}
       ${lookSection()}
       <section class="set"><h2>Sync between devices</h2>
         ${S.on ? `<p role="status" id="sync-status">${esc(syncText(S))}</p><div class="btnrow" style="margin-top:12px">${S.state === 'locked' ? '<button type="button" class="btn primary" data-act="sync-unlock">Unlock sync</button>' : S.state === 'needs-passphrase' ? '<button type="button" class="btn primary" data-act="sync-new">Enter new passphrase</button>' : '<button type="button" class="btn primary" data-act="sync-now">Sync now</button><button type="button" class="btn" data-act="sync-pass">Change passphrase</button>'}<button type="button" class="btn" data-act="sync-off">Turn off sync</button></div>`

@@ -47,6 +47,7 @@ data is ever in either.
 - **Repeating charges:** **Transactions > Repeating charges** finds what charges you about the same amount every month, 3 months or year, with the next expected date and the total per month.
 - **Goals:** a target amount and date tied to a category, with the amount needed each month.
 - **Colors:** in Settings, pick light or dark, a color theme and an accent color. On Android 12 or newer, the app starts with the phone's own colors and follows them when they change. Each device keeps its own choice; it isn't synced or in backups.
+- **App lock (Android):** in Settings, turn on **Unlock with your fingerprint**. Your face or the phone's PIN works too. You choose how soon it asks again, and the list of recent apps hides your budget once you leave the app. It needs a screen lock on the phone, and reminders still show amounts.
 
 ## Importing statements
 

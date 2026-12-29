@@ -83,6 +83,7 @@ const px = '/_capacitor_file_/shot.jpg';
       Share: { share: log('Share') },
       Look: { palette: async () => ({ accent1_100: '#ADF0D0', accent1_200: '#4CDF99', accent1_300: '#22C376', accent1_500: '#188852', accent1_600: '#136C41', accent1_700: '#0E5131', accent3_200: '#C5C2EB', accent3_600: '#544DC4', neutral1_10: '#FBFCFC', neutral1_50: '#EDF1EF', neutral1_100: '#DBE4E0', neutral1_800: '#26332D', neutral1_900: '#161D1A', neutral2_200: '#C6C6C6', neutral2_300: '#ABABAB', neutral2_400: '#909090', neutral2_500: '#767676', neutral2_700: '#464646' }) },
       SystemBars: { setStyle: log('Bars.style') },
+      Lock: { get: async () => ({ available: true, on: false, minutes: 1 }), set: log('Lock.set', o => ({ available: true, on: o.on, minutes: o.minutes })) },
     },
   };
   window.pendingNotes = () => [...pending.values()];

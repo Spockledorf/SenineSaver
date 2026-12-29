@@ -8,7 +8,7 @@
   function keyOf(el) {
     if (!el || !$('#main').contains(el)) return null;
     const d = el.dataset;
-    for (const k of ['assign', 'filter', 'setting', 'look', 'imp', 'impAccount', 'impDebitCard', 'impDebit', 'impFast', 'impSet']) if (d[k] !== undefined) return `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(d[k])}"]`;
+    for (const k of ['assign', 'filter', 'setting', 'lock', 'look', 'imp', 'impAccount', 'impDebitCard', 'impDebit', 'impFast', 'impSet']) if (d[k] !== undefined) return `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(d[k])}"]`;
     return d.act ? `[data-act="${d.act}"]` + ['id', 'step', 'cat', 'card', 'group'].filter(k => d[k]).map(k => `[data-${k}="${CSS.escape(d[k])}"]`).join('') : null;
   }
   app.render = () => {

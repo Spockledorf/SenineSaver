@@ -30,15 +30,20 @@ public class ShortcutPlugin extends Plugin {
         return action != null;
     }
 
-    /** Returns {action: "snap" or "add"} once, or an empty object. */
+    /** Returns {action: "snap" or "add"} once, or an empty object. It waits while the app is locked. */
     @PluginMethod
     public void take(PluginCall call) {
-        call.resolve(takePending());
+        AppLock lock = ((MainActivity) getActivity()).lock();
+        call.resolve(lock == null || lock.isLocked() ? new JSObject() : takePending());
     }
 
     @Override
     protected void handleOnResume() {
         super.handleOnResume();
+        tell();
+    }
+
+    void tell() {
         if (isPending()) notifyListeners("shortcut", new JSObject());
     }
 }
