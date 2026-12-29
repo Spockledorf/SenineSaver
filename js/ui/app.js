@@ -8,7 +8,7 @@
   function keyOf(el) {
     if (!el || !$('#main').contains(el)) return null;
     const d = el.dataset;
-    for (const k of ['assign', 'filter', 'setting', 'look']) if (d[k] !== undefined) return `[data-${k}="${CSS.escape(d[k])}"]`;
+    for (const k of ['assign', 'filter', 'setting', 'look', 'imp', 'impAccount', 'impSet']) if (d[k] !== undefined) return `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(d[k])}"]`;
     return d.act ? `[data-act="${d.act}"]` + ['id', 'step', 'cat', 'card', 'group'].filter(k => d[k]).map(k => `[data-${k}="${CSS.escape(d[k])}"]`).join('') : null;
   }
   app.render = () => {
@@ -27,14 +27,15 @@
 
   function nav() {
     const list = Object.entries(views).filter(([, v]) => !(SS.native.on && v.computerOnly));
-    const order = ['dashboard', 'budget', 'transactions', 'methods', 'goals', 'categories', 'settings'];
-    $('#nav').innerHTML = list.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, v]) => `<a href="#${k}"${v.computerOnly ? ' class="more"' : ''}${k === state.view ? ' aria-current="page"' : ''}>${icon(v.icon)}<span>${esc(matchMedia('(max-width:860px)').matches && v.short ? v.short : v.title)}</span></a>`).join('');
+    const order = ['dashboard', 'budget', 'transactions', 'import', 'methods', 'goals', 'categories', 'settings'];
+    $('#nav').innerHTML = list.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, v]) => `<a href="#${k}"${v.computerOnly || v.more ? ' class="more"' : ''}${k === state.view ? ' aria-current="page"' : ''}>${icon(v.icon)}<span>${esc(matchMedia('(max-width:860px)').matches && v.short ? v.short : v.title)}</span></a>`).join('');
   }
   function route() {
     const want = location.hash.slice(1), v = Object.hasOwn(views, want) && !(SS.native.on && views[want].computerOnly) ? want : 'dashboard';
     const moved = v !== state.view;
     state.view = v;
     document.title = `${views[v].title} · Senine Saver`;
+    $('#fab').hidden = v === 'import';           // it has its own button there
     nav(); app.render();
     if (moved) { window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
   }

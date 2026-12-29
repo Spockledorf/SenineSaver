@@ -40,8 +40,21 @@ data is ever in either.
 - **Refunds:** money goes back to the category. On a card, a refund also lowers what you owe.
 - **Splits:** a purchase can cover several categories by typing amounts, by items, or from a receipt. Tax, fees and discounts are shared across the items in proportion.
 - **Receipts (Android app):** tap **Snap**, photograph the receipt, check what was read, then save. The phone reads the photo itself. If reading fails, type the total and keep the photo.
+- **Import statements:** choose bank or credit card statements saved as PDFs, check what was read, and add it all at once. See below.
 - **Goals:** a target amount and date tied to a category, with the amount needed each month.
 - **Colors:** in Settings, pick light or dark, a color theme and an accent color. On Android 12 or newer, the app starts with the phone's own colors and follows them when they change. Each device keeps its own choice; it isn't synced or in backups.
+
+## Importing statements
+
+Open **Import statements** on the web page, or **Transactions > Import** on a phone. PDFs are read on the device and
+never uploaded. Nothing is added until you tap **Add to budget**, and you can undo it right after.
+
+- **Checking the reading:** what was read has to add up from the statement's opening balance to its closing balance. If it doesn't, the app says how far off it is.
+- **Which statements work:** the app looks for a date, a description and an amount on each line instead of knowing particular banks, so many layouts work. Scanned statements and PDFs with a password don't.
+- **Categories:** the app suggests one from the payee, and remembers what you pick. If you rename a payee afterwards, later statements use your name for it.
+- **Counted once:** card payments that show up on both the card and checking statements are recorded once, as a payoff. Transfers between your accounts, purchases you already typed in and statements you already imported start as **Don't add**.
+- **What a card owed before:** the first statement for a card adds its opening balance as one purchase. If you import the statement before it later, the real purchases replace it.
+- **Before your budget started:** starting money already reflects anything older. The app can move the starting money back so nothing counts twice, or leave those transactions out.
 
 ## Where your data lives
 
@@ -95,5 +108,10 @@ Needs Node.js. From this folder:
 npm.cmd test
 ```
 
-`tests/ui.mjs` runs the screens in Chromium against a stand-in for GitHub and for the phone's plugins. It needs
+`tests/import-ui.mjs` imports made-up statements in Chromium. `tests/ui.mjs` runs the screens in Chromium against a stand-in for GitHub and for the phone's plugins. It needs
 [Playwright](https://playwright.dev) installed. `npm.cmd run serve` serves the app at `http://localhost:8080`.
+
+`js/vendor/pdf.js` is Mozilla's [pdf.js](https://mozilla.github.io/pdf.js/) 6.5.438 (Apache 2.0), packed into one plain
+script so it also works when the page is opened from disk. It's only loaded when you import. To update it, bundle
+`legacy/build/pdf.mjs` and `legacy/build/pdf.worker.mjs` from `pdfjs-dist` with esbuild (`--format=iife --minify`),
+setting `globalThis.pdfjsLib` and `globalThis.pdfjsWorker` to them.

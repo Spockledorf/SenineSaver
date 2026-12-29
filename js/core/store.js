@@ -50,6 +50,14 @@
       this.touch();
       return this;
     }
+    /* A copy in memory to try changes on. What changed is kept in .changed. */
+    fork() {
+      const s = new Store(new MemoryDB(), { now: this.now });
+      s.deviceId = this.deviceId; s.byId = new Map(this.byId); s.changed = new Map();
+      s.on(info => { for (const r of info.records) s.changed.set(r.id, r); });
+      s.touch();
+      return s;
+    }
     touch() { this.version++; this.lists.clear(); }
     on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
     emit(info) { for (const fn of this.listeners) fn(info); }

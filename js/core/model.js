@@ -23,17 +23,17 @@
     Category: { groupId: id, name: str(100), sortOrder: int, isGoal: bool, isTithing: bool, archived: bool },
     Goal: { categoryId: id, targetCents: cents, targetDate: opt(dates.isDay) },
     MonthAssignment: { month: dates.isMonth, categoryId: id, assignedCents: cents },
-    PaymentMethod: { name: str(100), kind: oneOf(...METHOD_KINDS), reminderDelayDays: opt(int), archived: opt(bool) },
+    PaymentMethod: { name: str(100), kind: oneOf(...METHOD_KINDS), reminderDelayDays: opt(int), archived: opt(bool), last4: opt(str(4)) },
     Transaction: {
       date: dates.isDay, payee: str(200), amountCents: v => cents(v) && v > 0, type: oneOf(...TX_TYPES),
       isPaycheck: opt(bool), tithingCents: opt(cents), paymentMethodId: opt(id), categoryId: opt(id), note: opt(str(2000)),
-      receiptId: opt(id), splitIds: opt(list(id)), createdAt: opt(isStamp),
+      receiptId: opt(id), splitIds: opt(list(id)), createdAt: opt(isStamp), importKey: opt(str(200)),
       covers: opt(list(c => c && id(c.transactionId) && cents(c.cents))),
     },
     Split: { transactionId: id, categoryId: id, amountCents: cents },
     Receipt: { store: opt(str(200)), date: opt(dates.isDay), subtotalCents: opt(cents), taxCents: opt(cents), feesCents: opt(cents), discountCents: opt(cents), totalCents: opt(cents), rawText: opt(str(50000)), itemIds: opt(list(id)) },
     ReceiptItem: { receiptId: id, description: str(200), amountCents: cents, categoryId: opt(id) },
-    Settings: { reminderTime: isClock, tithingRatePercent: v => typeof v === 'number' && v >= 0 && v <= 100, tithingReminderOn: bool, passphraseHint: opt(str(200)), setupDone: opt(bool) },
+    Settings: { reminderTime: isClock, tithingRatePercent: v => typeof v === 'number' && v >= 0 && v <= 100, tithingReminderOn: bool, passphraseHint: opt(str(200)), setupDone: opt(bool), savingsLast4: opt(list(str(4))) },
   };
 
   /* Returns what's wrong with a record, or null. */

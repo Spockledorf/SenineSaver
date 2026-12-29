@@ -56,10 +56,11 @@ const assigned = (p, name) => p.getByLabel('Assigned to ' + name, { exact: true 
 const has = async (p, text) => { await main(p).getByText(text, { exact: false }).first().waitFor(); };
 
 function fakePhone() {
-  const calls = (window.calls = []), listeners = (window.phone = {}), secrets = {}, files = {}, pending = new Map();
+  const calls = (window.calls = []), listeners = (window.phone = {}), secrets = JSON.parse(sessionStorage.secrets || '{}'), files = {}, pending = new Map();
   const on = ns => (name, fn) => { listeners[ns + '.' + name] = fn; };
   const log = (n, f) => async o => { calls.push([n, o]); return f ? f(o || {}) : {}; };
   let granted = 'prompt';
+  const keep = () => { sessionStorage.secrets = JSON.stringify(secrets); return {}; };      // a real phone keeps these when the app restarts
 const px = '/_capacitor_file_/shot.jpg';
   window.receipt = { store: 'GREEN VALLEY MARKET', lines: [['BANANAS', '1.38'], ['BATH TOWEL', '20.00'], ['SUBTOTAL', '21.38'], ['TAX', '2.09'], ['TOTAL', '23.47']] };
   window.Capacitor = {
@@ -72,7 +73,7 @@ const px = '/_capacitor_file_/shot.jpg';
       },
       Shortcut: { take: async () => { const a = window.pendingShortcut; window.pendingShortcut = null; return a ? { action: a } : {}; }, addListener: on('Shortcut') },
       App: { addListener: on('App'), minimizeApp: log('App.minimize') },
-      Secrets: { set: log('Secrets.set', o => { secrets[o.key] = o.value; return {}; }), get: async o => (secrets[o.key] ? { value: secrets[o.key] } : {}), remove: log('Secrets.remove', o => { delete secrets[o.key]; return {}; }) },
+      Secrets: { set: log('Secrets.set', o => { secrets[o.key] = o.value; return keep(); }), get: async o => (secrets[o.key] ? { value: secrets[o.key] } : {}), remove: log('Secrets.remove', o => { delete secrets[o.key]; return keep(); }) },
       Camera: { takePhoto: log('Camera.take', () => ({ uri: '/cache/shot.jpg', webPath: px, saved: false })), chooseFromGallery: log('Camera.choose', () => ({ results: [{ uri: '/cache/pick.jpg', webPath: px }] })) },
       TextRecognition: { processImage: log('OCR', () => {
         const r = window.receipt, box = (text, left, top) => ({ text, boundingBox: { left, top, right: left + 90, bottom: top + 20 } });
@@ -242,7 +243,7 @@ try {
   await field(p, 'Passphrase').fill('four words make sense'); await press(p, 'Connect'); await gone(p);
   await has(p, 'Visa: $23.47 is ready to pay');
   await shot(p, '20-phone-dashboard');
-  assert.equal(await p.locator('#nav a').count(), 5);
+  assert.equal(await p.locator('#nav a').filter({ visible: true }).count(), 5);
   await go(p, 'Budget'); await has(p, 'Food at home');
   assert.equal(await main(p).locator('input').count(), 0, 'the budget is read-only on the phone');
   await shot(p, '21-phone-budget');

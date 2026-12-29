@@ -264,3 +264,27 @@ dialog h2{font-size:26px;margin-bottom:14px}
   .tbl input.assign{width:84px;padding:5px 7px;font-size:16px}
 }
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:rise .18s ease-out}@keyframes rise{from{opacity:0;transform:translateY(10px)}}}
+
+/* importing statements */
+.filebtn{position:relative;overflow:hidden;cursor:pointer}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.filebtn:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.ok{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--muted);margin-top:4px}
+.early{padding:14px 16px;border:1px solid var(--rule-strong);border-radius:12px;margin-top:4px}
+.early legend{padding:0 6px;margin-left:-6px}
+.sect .field{max-width:420px}
+.imps{list-style:none;padding:0;margin-top:14px;border-top:1px solid var(--rule)}
+.imp{display:grid;grid-template-columns:64px minmax(0,1fr) 110px 250px;gap:4px 14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.imp .when{color:var(--muted);font-size:15px}
+.imp .who{font-weight:600;overflow-wrap:anywhere}
+.imp .sub{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.imp .amt{text-align:right;font-weight:600}
+.imp select{margin:0}
+.imp.need select{border-color:var(--amber);border-width:2px}
+.imp.off .who,.imp.off .amt{font-weight:400;color:var(--muted)}
+.impbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--paper);border-top:1px solid var(--rule-strong);padding:14px 0;margin-top:22px;z-index:5}
+@media (max-width:860px){
+  .imp{grid-template-columns:52px minmax(0,1fr) auto}
+  .imp select{grid-column:2/-1}
+  .impbar{bottom:calc(63px + env(safe-area-inset-bottom))}
+}

@@ -204,7 +204,9 @@
     /* ---------------- transactions ---------------- */
     tithingFor(cents) { return money.percentOf(cents, this.settings().tithingRatePercent); }
 
-    /* input: {id?, type, date, payee, amountCents, paymentMethodId, categoryId, note, isPaycheck, tithingCents?,
+    /* newId and importKey come from importing a statement: an id both devices would give the same
+       transaction, and the payee as the statement has it.
+       input: {id?, type, date, payee, amountCents, paymentMethodId, categoryId, note, isPaycheck, tithingCents?,
          picked?: [purchase ids] for a payoff,
          split?: {items: [{description, amountCents, categoryId}], taxCents, feesCents, discountCents},
          receipt?: {store, date, subtotalCents, taxCents, totalCents, rawText, items}} */
@@ -224,11 +226,12 @@
       need(payee, type === 'income' ? 'Enter who it came from.' : 'Enter a payee.', 'payee');
 
       const tx = {
-        id: prev ? prev.id : ids.uuid(), rec: 'Transaction', type, date: input.date, payee, amountCents: input.amountCents,
+        id: prev ? prev.id : input.newId || ids.uuid(), rec: 'Transaction', type, date: input.date, payee, amountCents: input.amountCents,
         paymentMethodId: method ? method.id : null, note: String(input.note ?? '').trim().slice(0, 2000),
         createdAt: (prev && prev.createdAt) || new Date(store.now()).toISOString(),
         isPaycheck: null, tithingCents: null, categoryId: null, splitIds: null, covers: null, receiptId: (prev && prev.receiptId) || null,
       };
+      if (input.importKey) tx.importKey = clean(input.importKey);
       const out = [tx];
 
       if (type === 'income') {

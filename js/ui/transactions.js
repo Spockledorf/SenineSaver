@@ -49,7 +49,7 @@
       const months = [...new Set(txs.map(t => dates.monthOf(t.date)))].sort().reverse();
       const payees = new Map(txs.map(t => [t.payee.toLowerCase(), t.payee]));
       const sel = (name, label, options) => `<label>${label}<select data-filter="${name}">${opt('', 'All', !f[name])}${options}</select></label>`;
-      return `<div class="head"><h1>Transactions</h1><span class="grow"></span><div class="btnrow addbtns">${SS.ui.addButtons()}</div></div>
+      return `<div class="head"><h1>Transactions</h1><span class="grow"></span><a class="btn" style="text-decoration:none;color:inherit" href="#import">${icon('import')}Import<span class="sr"> statements</span></a><div class="btnrow addbtns">${SS.ui.addButtons()}</div></div>
         <div class="filters"><label class="wide">Search<input type="search" data-filter="q" value="${esc(f.q)}"></label>
         ${sel('month', 'Month', months.map(m => opt(m, dates.monthLabel(m), m === f.month)).join(''))}
         ${sel('category', 'Category', L.tree({ archived: true }).filter(g => g.cats.length).map(g => `<optgroup label="${esc(g.group.name)}">${g.cats.map(c => opt(c.id, c.name, c.id === f.category)).join('')}</optgroup>`).join(''))}

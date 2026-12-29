@@ -1,5 +1,5 @@
 'use strict';
-for (const f of ['money', 'dates', 'ids', 'model', 'store', 'budget', 'cards', 'split', 'ledger', 'reminders', 'receipt-parser', 'crypto', 'sync', 'backup']) require('../js/core/' + f + '.js');
+for (const f of ['money', 'dates', 'ids', 'model', 'store', 'budget', 'cards', 'split', 'ledger', 'reminders', 'receipt-parser', 'crypto', 'sync', 'backup', 'statements']) require('../js/core/' + f + '.js');
 const { SS } = globalThis;
 
 /* A set-up app in memory, with a clock the test controls. */
