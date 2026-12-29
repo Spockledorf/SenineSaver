@@ -5,7 +5,8 @@ A Capacitor wrapper around the app in the folder above. It adds what a web page 
 - photographs receipts and reads them on the phone (Google ML Kit's on-device text reader),
 - sets reminders with Android alarms, which survive a restart,
 - adds **Snap a receipt** and **Add purchase** to the app icon's long-press menu,
-- keeps the GitHub token and sync key in the Android Keystore (`SecretsPlugin.java`).
+- keeps the GitHub token and sync key in the Android Keystore (`SecretsPlugin.java`),
+- can ask for a fingerprint, face or the phone's PIN before showing anything (`AppLock.java`).
 
 ML Kit normally sends usage statistics to Google. The part that sends them is removed in `AndroidManifest.xml`.
 

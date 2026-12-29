@@ -20,7 +20,7 @@
       const have = x.carried + x.assigned;
       rows.push(`<div class="meter-row"><span>${esc(c.name)}</span>${meter(x.spent, have)}<span class="of">${money.fmt(x.spent)} of ${money.fmt(have)}</span><span class="left${x.available < 0 ? ' neg' : ''}">${x.available < 0 ? money.fmt(-x.available) + ' over' : money.fmt(x.available) + ' left'}</span></div>`);
     }
-    return rows.length ? `<div class="meters">${rows.join('')}</div>` : `<p class="empty">Nothing budgeted or spent in ${esc(dates.monthLabel(m.month))} yet.${SS.native.on ? '' : ' <a href="#budget">Assign money to your categories</a> to start.'}</p>`;
+    return rows.length ? `<div class="meters">${rows.join('')}</div>` : `<p class="empty">Nothing budgeted or spent in ${esc(dates.monthLabel(m.month))} yet. <a href="#budget">Assign money to your categories</a> to start.</p>`;
   }
 
   function overMonths(L, month) {
@@ -55,7 +55,7 @@
   function tithing(L, month) {
     const s = L.settings(), y = month.slice(0, 4), t = L.budget.tithing(y, s.tithingRatePercent), name = L.categoryName(SS.model.FIXED.tithing);
     return `<section class="sect"><h2>${esc(name)}</h2><dl class="kv"><dt>${t.owed < 0 ? 'Given ahead' : 'Owed'}</dt><dd>${money.fmt(Math.abs(t.owed))}</dd><dt>Given in ${y}</dt><dd>${money.fmt(t.givenYear)}</dd><dt>${s.tithingRatePercent}% of ${y} paychecks</dt><dd>${money.fmt(t.expectedYear)}</dd></dl>
-      ${t.owed > 0 ? `<button type="button" class="btn small" style="margin-top:10px" data-act="give" data-cents="${t.owed}">Record tithing given</button>` : ''}</section>`;
+      ${t.owed > 0 ? `<button type="button" class="btn small" style="margin-top:10px" data-act="give" data-cents="${t.owed}">Record ${L.fastUsual(t.owed) ? 'tithing and fast offering' : 'tithing given'}</button>` : ''}</section>`;
   }
 
   function cardsOwed(L) {

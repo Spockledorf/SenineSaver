@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lock_paper">#0E161E</color>
+    <color name="lock_ink">#DCE6EF</color>
+    <color name="lock_accent">#7FB2E0</color>
+    <color name="lock_on_accent">#0E161E</color>
+</resources>

@@ -20,20 +20,20 @@
 
   const KINDS = {
     CategoryGroup: { name: str(100), sortOrder: int, archived: bool, isTithing: opt(bool) },
-    Category: { groupId: id, name: str(100), sortOrder: int, isGoal: bool, isTithing: bool, archived: bool },
+    Category: { groupId: id, name: str(100), sortOrder: int, isGoal: bool, isTithing: bool, archived: bool, payees: opt(list(str(200))) },
     Goal: { categoryId: id, targetCents: cents, targetDate: opt(dates.isDay) },
     MonthAssignment: { month: dates.isMonth, categoryId: id, assignedCents: cents },
-    PaymentMethod: { name: str(100), kind: oneOf(...METHOD_KINDS), reminderDelayDays: opt(int), archived: opt(bool), last4: opt(str(4)) },
+    PaymentMethod: { name: str(100), kind: oneOf(...METHOD_KINDS), reminderDelayDays: opt(int), archived: opt(bool), last4: opt(str(4)), accountLast4: opt(str(4)) },
     Transaction: {
       date: dates.isDay, payee: str(200), amountCents: v => cents(v) && v > 0, type: oneOf(...TX_TYPES),
       isPaycheck: opt(bool), tithingCents: opt(cents), paymentMethodId: opt(id), categoryId: opt(id), note: opt(str(2000)),
-      receiptId: opt(id), splitIds: opt(list(id)), createdAt: opt(isStamp), importKey: opt(str(200)),
+      receiptId: opt(id), splitIds: opt(list(id)), createdAt: opt(isStamp), importKey: opt(str(200)), cleared: opt(bool),
       covers: opt(list(c => c && id(c.transactionId) && cents(c.cents))),
     },
     Split: { transactionId: id, categoryId: id, amountCents: cents },
     Receipt: { store: opt(str(200)), date: opt(dates.isDay), subtotalCents: opt(cents), taxCents: opt(cents), feesCents: opt(cents), discountCents: opt(cents), totalCents: opt(cents), rawText: opt(str(50000)), itemIds: opt(list(id)) },
     ReceiptItem: { receiptId: id, description: str(200), amountCents: cents, categoryId: opt(id) },
-    Settings: { reminderTime: isClock, tithingRatePercent: v => typeof v === 'number' && v >= 0 && v <= 100, tithingReminderOn: bool, passphraseHint: opt(str(200)), setupDone: opt(bool), savingsLast4: opt(list(str(4))) },
+    Settings: { reminderTime: isClock, tithingRatePercent: v => typeof v === 'number' && v >= 0 && v <= 100, tithingReminderOn: bool, fastOfferingCents: opt(cents), passphraseHint: opt(str(200)), setupDone: opt(bool), savingsLast4: opt(list(str(4))) },
   };
 
   /* Returns what's wrong with a record, or null. */
@@ -61,19 +61,24 @@
     tithingGroup: ids.derived('group', 'tithing'),
     tithing: ids.derived('category', 'tithing'),
   };
-  const DEFAULT_SETTINGS = { reminderTime: '09:00', tithingRatePercent: 10, tithingReminderOn: false, passphraseHint: '', setupDone: false };
+  const DEFAULT_SETTINGS = { reminderTime: '09:00', tithingRatePercent: 10, tithingReminderOn: false, fastOfferingCents: 500, passphraseHint: '', setupDone: false };
   const METHOD_LABEL = { ach: 'Direct ACH', debit: 'Debit card', credit: 'Credit card', cash: 'Cash' };
   const TYPE_LABEL = { expense: 'Expense', income: 'Income', refund: 'Refund', cardPayoff: 'Card payoff' };
   /* Built-in and starter records carry this time, so a real edit on any device always beats them. */
   const EPOCH = '1970-01-01T00:00:00.000Z';
 
+  const CHURCH = 'Church donations';      // the group Tithing is in
   const STARTER = [
-    ['Housing', ['Rent or mortgage', 'Utilities', 'Internet and phone']],
+    [CHURCH, ['Fast offering']],
+    ['Housing', ['Rent or mortgage', 'Utilities', 'Internet and phone', 'Home improvement']],
     ['Food', ['Groceries', 'Eating out']],
     ['Transportation', ['Fuel', 'Car insurance', 'Car repairs']],
-    ['Personal', ['Clothing', 'Health', 'Fun']],
+    ['Personal', ['Clothing', 'Health', 'Fun', 'Gym', 'Subscriptions']],
     ['Savings', ['Emergency fund']],
   ];
 
-  SS.model = { KINDS, TX_TYPES, METHOD_KINDS, METHOD_LABEL, TYPE_LABEL, FIXED, DEFAULT_SETTINGS, EPOCH, STARTER, problem, newer, isStamp, isClock };
+  /* Starter categories that came later. Budgets set up before then get them too. */
+  const STARTER_LATER = [[CHURCH, 'Fast offering'], ['Housing', 'Home improvement'], ['Personal', 'Gym'], ['Personal', 'Subscriptions']];
+
+  SS.model = { KINDS, TX_TYPES, METHOD_KINDS, METHOD_LABEL, TYPE_LABEL, FIXED, DEFAULT_SETTINGS, EPOCH, CHURCH, STARTER, STARTER_LATER, problem, newer, isStamp, isClock };
 })(globalThis);

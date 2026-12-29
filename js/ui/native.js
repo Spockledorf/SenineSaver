@@ -1,5 +1,5 @@
-/* What the Android app adds to the page: reminders, icon shortcuts, the back button, receipt photos
-   and secure storage. In a browser every function here does nothing. */
+/* What the Android app adds to the page: reminders, icon shortcuts, the back button, receipt photos,
+   the app lock and secure storage. In a browser every function here does nothing. */
 (function (root) {
   'use strict';
   const SS = root.SS, C = root.Capacitor, { esc, icon, toast, openForm, friendly } = SS.ui;
@@ -12,7 +12,7 @@
   const closeDialogs = () => SS.ui.$$('dialog[open]').forEach(d => d.close());
 
   N.start = async () => {
-    await SS.look.refresh();
+    await SS.look.refresh(); await N.refreshLock();
     photos = new Set((await SS.app.store.db.get('photos')) || []);
     ready = true;
     const w = waiting; waiting = []; w.forEach(f => f());
@@ -94,6 +94,13 @@
     P.App.addListener('appRestoredResult', r => { if (r && r.success && r.pluginId === 'Camera') whenReady(() => review(r.methodName === 'chooseFromGallery' ? r.data.results[0] : r.data, r.methodName !== 'chooseFromGallery')); });
   }
 
+  /* ---------------- app lock ---------------- */
+  /* The phone does the locking (AppLock.java). It covers this page until it's unlocked, so the page only
+     shows the choice and passes on a change. */
+  N.lock = { available: false, on: false, minutes: 1 };
+  N.refreshLock = async () => { if (on) try { N.lock = await P.Lock.get(); } catch (e) { console.error(e); } };
+  N.setLock = async patch => { N.lock = await P.Lock.set({ on: N.lock.on, minutes: N.lock.minutes, ...patch }); return N.lock; };
+
   /* ---------------- receipts ---------------- */
   N.snap = () => openForm({
     title: 'Add a receipt', ok: 'Take a photo', body: '<p>The photo is read on this phone and never leaves it.</p>',
@@ -163,5 +170,12 @@
     try { await P.Share.share({ title: name, files: [uri] }); return true; }
     catch (e) { if (/cancel/i.test((e && e.message) || '')) return false; throw e; }
   };
-  N.resume = async () => { if (on) { SS.look.refresh().then(SS.ui.fillLook); await N.refreshPermission(); N.replan(); takeShortcut(); } };
+  N.resume = async () => {
+    if (!on) return;
+    SS.look.refresh().then(SS.ui.fillLook);
+    const was = JSON.stringify([N.lock, N.permission]);
+    await N.refreshLock(); await N.refreshPermission(); N.replan(); takeShortcut();
+    /* Coming back from the phone's settings, where either of these can change. */
+    if (SS.ui.state.view === 'settings' && was !== JSON.stringify([N.lock, N.permission])) SS.app.render();
+  };
 })(globalThis);

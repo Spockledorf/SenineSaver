@@ -10,6 +10,8 @@
   const need = (ok, message, field) => { if (!ok) throw new RuleError(message, field); };
   const clean = (s, max = 200) => String(s ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
 
+  const FAST = /^fast offerings?$/i;
+
   class Ledger {
     constructor(store, { today = dates.today } = {}) {
       this.store = store; this.today = today;
@@ -20,19 +22,95 @@
     /* ---------------- set up ---------------- */
     async ensureBuiltins() {
       await this.store.seed([
-        { id: FIXED.tithingGroup, rec: 'CategoryGroup', name: 'Tithing', sortOrder: -1, archived: false, isTithing: true },
+        { id: FIXED.tithingGroup, rec: 'CategoryGroup', name: model.CHURCH, sortOrder: -1, archived: false, isTithing: true },
         { id: FIXED.tithing, rec: 'Category', groupId: FIXED.tithingGroup, name: 'Tithing', sortOrder: 0, isGoal: false, isTithing: true, archived: false },
       ]);
+    }
+    /* Tithing's group has a fixed id from before it was called Church donations. */
+    starterGroup(group) { return group === model.CHURCH ? FIXED.tithingGroup : ids.derived('group', group.toLowerCase()); }
+    starterCategory(group, name, sortOrder) {
+      return { id: ids.derived('category', group.toLowerCase(), name.toLowerCase()), rec: 'Category', groupId: this.starterGroup(group), name, sortOrder, isGoal: false, isTithing: false, archived: false };
     }
     /* groups: [[name, [category, ...]], ...] */
     async addStarter(groups) {
       const recs = [];
       groups.forEach(([group, names], gi) => {
-        const groupId = ids.derived('group', group.toLowerCase());
-        recs.push({ id: groupId, rec: 'CategoryGroup', name: group, sortOrder: gi, archived: false });
-        names.forEach((name, ci) => recs.push({ id: ids.derived('category', group.toLowerCase(), name.toLowerCase()), rec: 'Category', groupId, name, sortOrder: ci, isGoal: false, isTithing: false, archived: false }));
+        const groupId = this.starterGroup(group), church = groupId === FIXED.tithingGroup;
+        if (!church) recs.push({ id: groupId, rec: 'CategoryGroup', name: group, sortOrder: gi, archived: false });
+        names.forEach((name, ci) => recs.push(this.starterCategory(group, name, church ? ci + 1 : ci)));
       });
-      await this.store.seed(recs);
+      /* Going back in setup and checking one that was left out before. */
+      const back = recs.filter(r => (this.store.raw(r.id) || {}).deleted);
+      if (back.length) await this.store.commit(back);
+      /* Later starters left out here are saved as deleted, so addLaterStarters doesn't add them. */
+      const picked = new Set(recs.map(r => r.id));
+      await this.store.seed([...recs, ...this.laterStarters().filter(r => !picked.has(r.id)).map(r => ({ ...r, deleted: true }))]);
+    }
+    laterStarters() {
+      return model.STARTER_LATER.map(([group, name]) => this.starterCategory(group, name, model.STARTER.find(g => g[0] === group)[1].indexOf(name) + (group === model.CHURCH ? 1 : 0)));
+    }
+    /* Gives a budget set up earlier the starter categories added since. Any that were renamed, archived
+       or deleted stay that way, and one you already made with the same name isn't doubled. */
+    async addLaterStarters() {
+      const first = !this.store.raw(this.starterCategory(model.CHURCH, 'Fast offering', 1).id);
+      const plain = n => n.toLowerCase().replace(/s$/, ''), names = new Set(this.categories({ archived: true }).map(c => plain(c.name)));
+      await this.store.seed(this.laterStarters().filter(c => this.store.get(c.groupId) && !names.has(plain(c.name))));
+      await this.churchGroup(first);
+    }
+    /* Tithing's group used to be called Tithing and hold nothing else. One that was never renamed gets the
+       new name, along with a Church donations group made by hand. first: the first time this version runs
+       here, when a Fast offering category made in another group moves in too. After that it's yours to move. */
+    async churchGroup(first) {
+      const g = this.store.get(FIXED.tithingGroup);
+      if (!g) return;
+      const rename = g.name === 'Tithing' && g.updatedAt === model.EPOCH;
+      const own = rename && this.groups({ archived: true }).find(x => x.id !== g.id && x.name.toLowerCase() === model.CHURCH.toLowerCase());
+      const move = this.categories({ archived: true }).filter(c => c.groupId !== g.id && !c.isGoal && ((own && c.groupId === own.id) || (first && FAST.test(c.name))));
+      const taken = new Set(this.categories({ groupId: g.id, archived: true }).map(c => c.name.toLowerCase()));
+      if (own && (move.some(c => taken.has(c.name.toLowerCase())) || this.categories({ groupId: own.id, archived: true }).some(c => c.isGoal))) return;
+      const next = this.nextSort(g.id);
+      const changes = [...(rename ? [{ id: g.id, name: model.CHURCH }] : []), ...move.filter(c => !taken.has(c.name.toLowerCase())).map((c, i) => ({ id: c.id, groupId: g.id, sortOrder: next + i })), ...(own ? [{ id: own.id, deleted: true }] : [])];
+      if (changes.length) await this.store.commit(changes);
+      const starter = this.starterCategory(model.CHURCH, 'Fast offering', 1);
+      if (first && !this.store.raw(starter.id)) await this.store.seed([{ ...starter, deleted: true }]);      // marks that it has run
+    }
+
+    /* ---------------- church donations ---------------- */
+    /* Tithing and a fast offering are usually given in one payment. The fast offering is the usual
+       amount from Settings, and the rest is tithing. */
+    fastCategory() {
+      const live = this.categories(), id = this.starterCategory(model.CHURCH, 'Fast offering', 1).id;
+      return live.find(c => c.id === id) || live.find(c => FAST.test(c.name)) || null;
+    }
+    fastUsual(cents) { return this.fastCategory() ? Math.min(this.settings().fastOfferingCents || 0, cents) : 0; }
+    /* How much of a church payment is a fast offering. One that's exactly the tithing on something that came
+       in around then, such as a tax refund, has none. incomes: [{date, amountCents}]. */
+    fastIn(cents, date, incomes = this.store.all('Transaction').filter(t => t.type === 'income')) {
+      const usual = this.fastUsual(Infinity), days = d => (Date.parse(date) - Date.parse(d)) / 864e5;
+      if (!usual || cents < usual) return 0;
+      const over = incomes.filter(i => days(i.date) >= -4 && days(i.date) <= 12).map(i => cents - this.tithingFor(i.amountCents));
+      return over.some(x => Math.abs(x) <= 1) && !over.some(x => Math.abs(x - usual) <= 1) ? 0 : usual;
+    }
+    /* The two parts of a donation, leaving out one that's $0: [{description, amountCents, categoryId}]. */
+    giftParts(cents, fast) {
+      const f = this.fastCategory();
+      return [[FIXED.tithing, cents - fast], [f && f.id, fast]].filter(([id, c]) => id && c > 0).map(([id, c]) => ({ description: this.categoryName(id), amountCents: c, categoryId: id }));
+    }
+    /* Payments that are all in Tithing but look like they have a fast offering in them. */
+    unsplitGifts() {
+      const usual = this.fastUsual(Infinity);
+      return usual ? this.store.all('Transaction').filter(t => t.type === 'expense' && t.categoryId === FIXED.tithing && !t.splitIds && !t.receiptId && t.amountCents > usual && this.fastIn(t.amountCents, t.date)) : [];
+    }
+    async splitGifts() {
+      const list = this.unsplitGifts(), made = [];
+      need(list.length, 'There’s nothing to split.');
+      const changes = list.flatMap(t => {
+        const recs = this.giftParts(t.amountCents, this.fastUsual(t.amountCents)).map(p => ({ id: ids.uuid(), rec: 'Split', transactionId: t.id, categoryId: p.categoryId, amountCents: p.amountCents }));
+        made.push(...recs);
+        return [{ id: t.id, categoryId: null, splitIds: recs.map(r => r.id) }, ...recs];
+      });
+      await this.store.commit(changes);
+      return { count: list.length, undo: () => this.store.commit([...list.map(t => ({ id: t.id, categoryId: FIXED.tithing, splitIds: null })), ...made.map(r => ({ id: r.id, deleted: true }))]) };
     }
 
     settings() { return { ...model.DEFAULT_SETTINGS, ...(this.store.get(FIXED.settings) || {}) }; }
@@ -40,6 +118,7 @@
       const s = { ...this.settings(), ...patch };
       need(model.isClock(s.reminderTime), 'Enter a time for the reminder.', 'reminderTime');
       need(typeof s.tithingRatePercent === 'number' && s.tithingRatePercent >= 0 && s.tithingRatePercent <= 100, 'Enter a rate from 0 to 100.', 'tithingRatePercent');
+      need(money.isCents(s.fastOfferingCents) && s.fastOfferingCents >= 0, 'Enter an amount like 5.00.', 'fastOfferingCents');
       await this.store.commit([{ ...s, id: FIXED.settings, rec: 'Settings' }]);
     }
 
@@ -77,7 +156,7 @@
       return g.id;
     }
     async deleteGroup(id) {
-      need(id !== FIXED.tithingGroup, 'The Tithing group can’t be deleted.');
+      need(id !== FIXED.tithingGroup, 'Tithing’s group can’t be deleted.');
       need(!this.store.all('Category').some(c => c.groupId === id), 'Move or delete this group’s categories first.');
       await this.store.commit([{ id, deleted: true }]);
     }
@@ -85,7 +164,7 @@
       need(name, 'Give the category a name.', 'name');
       const g = this.store.get(groupId);
       need(g && g.rec === 'CategoryGroup', 'Pick a group.', 'groupId');
-      need((id === FIXED.tithing) === (groupId === FIXED.tithingGroup), 'Tithing stays in its own group.', 'groupId');
+      need(id !== FIXED.tithing || groupId === FIXED.tithingGroup, 'Tithing stays in its own group.', 'groupId');
       const twin = this.categories({ groupId, archived: true }).find(c => c.id !== id && c.name.toLowerCase() === name.toLowerCase());
       need(!twin, twin && twin.archived ? 'That group has an archived category with this name. Restore it instead.' : 'That group already has a category with this name.', 'name');
     }
@@ -104,11 +183,12 @@
     async reorder(id, step) {
       const r = this.store.get(id);
       need(id !== FIXED.tithing && id !== FIXED.tithingGroup, 'Tithing stays at the top.');
-      const list = r.rec === 'Category' ? this.categories({ groupId: r.groupId }) : this.groups().filter(g => g.id !== FIXED.tithingGroup);
+      const list = r.rec === 'Category' ? this.categories({ groupId: r.groupId }).filter(c => c.id !== FIXED.tithing) : this.groups().filter(g => g.id !== FIXED.tithingGroup);
       const i = list.findIndex(x => x.id === id), j = i + step;
       if (i < 0 || j < 0 || j >= list.length) return;
       [list[i], list[j]] = [list[j], list[i]];
-      await this.store.commit(list.map((x, n) => ({ x, n })).filter(({ x, n }) => x.sortOrder !== n).map(({ x, n }) => ({ id: x.id, sortOrder: n })));
+      const from = r.groupId === FIXED.tithingGroup ? 1 : 0;       // Tithing is 0
+      await this.store.commit(list.map((x, n) => ({ x, n: n + from })).filter(({ x, n }) => x.sortOrder !== n).map(({ x, n }) => ({ id: x.id, sortOrder: n })));
     }
     categoryInUse(id) {
       return this.store.all('Transaction').some(t => t.categoryId === id || SS.budgetLines(this.store, t).some(l => l.categoryId === id));
@@ -132,6 +212,31 @@
       await this.store.commit([...gone.map(r => ({ id: r.id, deleted: true })), { id, deleted: true }]);
     }
 
+    /* The categories the person added: not a starter one, Tithing, a goal or Card balance. The ones
+       with transactions can only be archived. */
+    ownCategories() {
+      const starter = new Set(model.STARTER.flatMap(([g, names]) => names.map(n => this.starterCategory(g, n, 0).id))), names = new Set(model.STARTER.flatMap(([, l]) => l.map(n => n.toLowerCase())));
+      const keep = new Set([FIXED.tithing, SS.statements.balanceCategory(this).id]);
+      const own = this.categories({ archived: true }).filter(c => !starter.has(c.id) && !names.has(c.name.toLowerCase()) && !keep.has(c.id) && !c.isGoal);
+      return { unused: own.filter(c => !this.categoryInUse(c.id)), used: own.filter(c => !c.archived && this.categoryInUse(c.id)) };
+    }
+    /* Deletes or archives all of them at once, and the groups that leaves empty. Returns a way back. */
+    async removeOwnCategories() {
+      const { unused, used } = this.ownCategories(), gone = new Set(unused.map(c => c.id));
+      need(unused.length + used.length, 'You haven’t added any categories.');
+      const starter = new Set(model.STARTER.map(([g]) => ids.derived('group', g.toLowerCase())));
+      const touched = new Set(unused.map(c => c.groupId)), left = new Set(this.store.all('Category').filter(c => !gone.has(c.id)).map(c => c.groupId));
+      const changes = [
+        ...this.store.all('MonthAssignment').filter(a => gone.has(a.categoryId)).map(a => ({ id: a.id, deleted: true })),
+        ...unused.map(c => ({ id: c.id, deleted: true })),
+        ...used.flatMap(c => [...this.releaseChanges(c.id), { id: c.id, archived: true }]),
+        ...this.groups({ archived: true }).filter(g => touched.has(g.id) && !left.has(g.id) && !starter.has(g.id) && g.id !== FIXED.tithingGroup).map(g => ({ id: g.id, deleted: true })),
+      ];
+      const had = changes.map(c => this.store.raw(c.id) || { id: c.id, deleted: true });
+      await this.store.commit(changes);
+      return { deleted: unused.length, archived: used.length, undo: () => this.store.commit(had.map(r => ({ ...r }))) };
+    }
+
     /* ---------------- assigning money ---------------- */
     assignmentChange(month, categoryId, assignedCents) {
       need(money.isCents(assignedCents), 'That amount is too large.', 'amount');
@@ -142,6 +247,31 @@
       const c = this.budget.month(month).cats.get(categoryId);
       need(c, 'That category is gone.');
       await this.store.commit([this.assignmentChange(month, categoryId, totalCents - this.autoOf(month, categoryId))]);
+    }
+    /* What's usually spent in a category in a month, to the next dollar, from the six months before. For
+       one used nearly every month that's the middle month, so one odd month doesn't change it. */
+    usualSpending(categoryId, month) {
+      this.budget.refresh();
+      const list = [];
+      for (let i = 1, m = dates.addMonths(month, -1); i <= 6 && this.budget.first && m >= this.budget.first; i++, m = dates.addMonths(m, -1)) list.push((this.budget.month(m).cats.get(categoryId) || { spent: 0 }).spent);
+      if (!list.length) return 0;
+      const s = [...list].sort((a, b) => a - b), n = s.length, mid = (s[Math.floor((n - 1) / 2)] + s[Math.floor(n / 2)]) / 2;
+      const cents = list.filter(x => x > 0).length >= n * 0.8 ? mid : list.reduce((a, b) => a + b, 0) / n;
+      return Math.max(0, Math.ceil(cents / 100) * 100);
+    }
+    /* A month's categories with ideas for what to assign. Tithing is left out: paychecks set it aside. */
+    fillRows(month) {
+      const now = this.budget.month(month).cats, before = this.budget.month(dates.addMonths(month, -1)).cats, balance = SS.statements.balanceCategory(this).id;
+      const of = (cats, id) => (cats.get(id) || { assigned: 0 }).assigned;
+      return this.tree().flatMap(g => g.cats).filter(c => c.id !== FIXED.tithing && c.id !== balance)
+        .map(c => ({ id: c.id, name: c.name, now: of(now, c.id), last: of(before, c.id), usual: c.isGoal ? 0 : this.usualSpending(c.id, month) }));
+    }
+    /* amounts: Map(category id -> cents). Saves them together and returns a way back. */
+    async assignAll(month, amounts) {
+      const changes = [...amounts].filter(([id, c]) => c !== (this.budget.month(month).cats.get(id) || { assigned: 0 }).assigned).map(([id, c]) => this.assignmentChange(month, id, c - this.autoOf(month, id)));
+      const had = changes.map(c => this.store.get(c.id) || { id: c.id, deleted: true });
+      if (changes.length) await this.store.commit(changes);
+      return { count: changes.length, undo: () => this.store.commit(had.map(r => ({ ...r }))) };
     }
     autoOf(month, categoryId) { const c = this.budget.month(month).cats.get(categoryId); return c ? c.auto : 0; }
     /* from or to may be null, meaning To assign. Only assigned amounts change. */
@@ -232,6 +362,7 @@
         isPaycheck: null, tithingCents: null, categoryId: null, splitIds: null, covers: null, receiptId: (prev && prev.receiptId) || null,
       };
       if (input.importKey) tx.importKey = clean(input.importKey);
+      if ((store.raw(tx.id) || {}).cleared) tx.cleared = null;
       const out = [tx];
 
       if (type === 'income') {
@@ -305,6 +436,16 @@
       if (!t) return;
       await this.store.commit([{ id, deleted: true }, ...(t.splitIds || []).filter(s => this.store.get(s)).map(s => ({ id: s, deleted: true })), ...(t.receiptId ? this.receiptRemoval(t.receiptId) : [])]);
     }
+    /* Deletes every transaction and receipt. Marking them cleared lets the same statements be imported
+       again, and so does marking the ones deleted earlier. assigned: also takes back all money assigned. */
+    clearable() { return this.store.snapshot().filter(r => r.rec === 'Transaction' && !(r.deleted && r.cleared)); }
+    async clearTransactions({ assigned = false } = {}) {
+      const txs = this.clearable();
+      need(txs.length, 'There are no transactions to clear.');
+      const gone = [...txs, ...['Split', 'Receipt', 'ReceiptItem', ...(assigned ? ['MonthAssignment'] : [])].flatMap(k => this.store.all(k))];
+      await this.store.commit(gone.map(r => ({ id: r.id, deleted: true, ...(r.rec === 'Transaction' ? { cleared: true } : {}) })));
+      return { count: txs.filter(t => !t.deleted).length, undo: () => this.store.commit(gone.map(r => ({ ...r, ...(r.rec === 'Transaction' ? { cleared: null } : {}) }))) };
+    }
     receipt(tx) {
       const r = tx.receiptId ? this.store.get(tx.receiptId) : null;
       return r ? { ...r, items: (r.itemIds || []).map(i => this.store.raw(i)).filter(Boolean) } : null;
@@ -319,10 +460,51 @@
       return best;
     }
     suggestCategory(payee) {
-      const p = clean(payee).toLowerCase();
+      const p = clean(payee).toLowerCase(), rule = this.ruleFor(payee);
       if (!p) return null;
+      if (rule) return rule;
       const t = this.latest(x => x.categoryId && x.payee.toLowerCase() === p && (this.store.get(x.categoryId) || { archived: true }).archived === false);
       return t ? t.categoryId : null;
+    }
+    /* The category a payee always goes in. It's kept on the category (payees), so it goes away with it. */
+    ruleFor(payee) {
+      const p = clean(payee).toLowerCase(), c = p && this.categories().find(x => (x.payees || []).includes(p));
+      return c ? c.id : null;
+    }
+    /* Everyone paid, biggest first: {key, payee, count, cents, cats: Map(category id -> purchases), splits, rule}. */
+    payees() {
+      const by = new Map(), rules = new Map(this.categories().flatMap(c => (c.payees || []).map(p => [p, c.id])));
+      for (const t of this.store.all('Transaction')) {
+        if (t.type !== 'expense' && t.type !== 'refund') continue;
+        const key = t.payee.toLowerCase();
+        let p = by.get(key);
+        if (!p) by.set(key, p = { key, payee: t.payee, at: '', count: 0, cents: 0, cats: new Map(), splits: 0, rule: rules.get(key) || null });
+        if (t.date >= p.at) { p.at = t.date; p.payee = t.payee; }
+        p.count++; p.cents += t.type === 'refund' ? -t.amountCents : t.amountCents;
+        if (t.splitIds) p.splits++; else p.cats.set(t.categoryId, (p.cats.get(t.categoryId) || 0) + 1);
+      }
+      return [...by.values()].sort((a, b) => b.cents - a.cents || (a.key < b.key ? -1 : 1));
+    }
+    /* A payee's purchases and refunds that would change category. Split ones are left alone. */
+    movable(payee, categoryId) {
+      const p = clean(payee).toLowerCase();
+      return !categoryId ? [] : this.store.all('Transaction').filter(t => (t.type === 'expense' || t.type === 'refund') && !t.splitIds && t.categoryId !== categoryId && t.payee.toLowerCase() === p);
+    }
+    /* always: use the category for this payee from now on. move: put what's already there in it too. */
+    async setPayee(payee, { categoryId, always, move }) {
+      const p = clean(payee).toLowerCase(), c = categoryId && this.store.get(categoryId);
+      need(p, 'Pick a payee.');
+      need((!always && !move) || (c && c.rec === 'Category' && !c.archived), 'Pick a category.', 'categoryId');
+      const changes = [];
+      for (const x of this.store.all('Category')) {
+        const has = (x.payees || []).includes(p), want = always && x.id === categoryId;
+        if (has !== !!want) changes.push({ id: x.id, payees: want ? [...(x.payees || []), p] : x.payees.filter(y => y !== p) });
+      }
+      const list = move ? this.movable(p, categoryId) : [];
+      changes.push(...list.map(t => ({ id: t.id, categoryId })));
+      const had = changes.map(x => this.store.raw(x.id));
+      if (changes.length) await this.store.commit(changes);
+      return { moved: list.length, undo: () => this.store.commit(had.map(r => (r.rec === 'Category' ? { payees: null, ...r } : { ...r }))) };
     }
     lastMethodId() {
       const ok = id => { const m = this.store.get(id); return m && !m.archived; };

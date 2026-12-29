@@ -101,6 +101,28 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', fillLook);
   actions['look-accent'] = () => { SS.look.change('accent', ''); fillLook(); $('#look-accent').focus(); };
 
+  /* ---------------- app lock ---------------- */
+  function lockSection() {
+    if (!SS.native.on) return '';
+    const k = SS.native.lock, after = [[0, 'Every time'], [1, 'After 1 minute away'], [5, 'After 5 minutes away'], [15, 'After 15 minutes away']];
+    return `<section class="set"><h2>App lock</h2>
+        ${k.available || k.on ? `<label class="check"><input type="checkbox" data-lock="on"${k.on ? ' checked' : ''}><span>Unlock with your fingerprint</span></label>
+        <p class="hint">Your face or the phone’s PIN works too. This is for this phone only.</p>
+        ${k.on ? `<label class="field">Ask again<select data-lock="minutes">${after.map(([v, l]) => SS.ui.opt(v, l, v === k.minutes)).join('')}</select></label>` : ''}`
+    : '<p class="hint">To use your fingerprint here, first set a screen lock in your phone’s settings.</p>'}</section>`;
+  }
+  document.addEventListener('change', async e => {
+    const k = e.target.dataset && e.target.dataset.lock;
+    if (!k || SS.ui.state.drawing) return;
+    const was = SS.native.lock;
+    try {
+      const now = await SS.native.setLock(k === 'on' ? { on: e.target.checked } : { minutes: +e.target.value });
+      if (now.on !== was.on) toast(now.on ? 'The app lock is on.' : 'The app lock is off.');
+      else if (now.minutes !== was.minutes) toast('Saved.');
+    } catch (err) { toast(SS.ui.friendly(err)); }
+    if (state.view === 'settings') SS.app.render();        // a cancelled change puts the box back
+  });
+
   /* ---------------- screen ---------------- */
   views.settings = {
     title: 'Settings', icon: 'settings',
@@ -110,24 +132,28 @@
       return `<div class="head"><h1>Settings</h1></div>
       <section class="set"><h2>Reminders</h2><p class="hint">${on ? 'Your phone' : 'The Android app'} reminds you every day at this time while a card has purchases that are ready to pay.</p>
         <label class="field">Reminder time<input type="time" data-setting="reminderTime" value="${s.reminderTime}"></label>${notify}</section>
-      <section class="set"><h2>Tithing</h2><label class="field">Percent of each paycheck<input type="text" inputmode="decimal" data-setting="tithingRatePercent" value="${s.tithingRatePercent}"></label>
+      <section class="set"><h2>Church donations</h2><label class="field">Percent of each paycheck<input type="text" inputmode="decimal" data-setting="tithingRatePercent" value="${s.tithingRatePercent}"></label>
         <p class="hint">Changing this affects new paychecks only.</p>
-        <label class="check"><input type="checkbox" data-setting="tithingReminderOn"${s.tithingReminderOn ? ' checked' : ''}><span>Remind me on Sundays when tithing is owed</span></label></section>
+        <label class="check"><input type="checkbox" data-setting="tithingReminderOn"${s.tithingReminderOn ? ' checked' : ''}><span>Remind me on Sundays when tithing is owed</span></label>
+        ${L.fastCategory() ? `<label class="field">Usual fast offering in a church payment<input type="text" inputmode="decimal" data-setting="fastOfferingCents" value="${SS.money.plain(s.fastOfferingCents)}"></label>
+        <p class="hint">When you import a church payment, this much goes to ${esc(L.fastCategory().name)} and the rest to ${esc(L.categoryName(SS.model.FIXED.tithing))}. Enter 0 to stop splitting them.</p>` : ''}${L.unsplitGifts().length ? `<button type="button" class="btn" style="margin-top:12px" data-act="gifts-split">Split past church payments</button>` : ''}</section>
+      ${lockSection()}
       ${lookSection()}
       <section class="set"><h2>Sync between devices</h2>
         ${S.on ? `<p role="status" id="sync-status">${esc(syncText(S))}</p><div class="btnrow" style="margin-top:12px">${S.state === 'locked' ? '<button type="button" class="btn primary" data-act="sync-unlock">Unlock sync</button>' : S.state === 'needs-passphrase' ? '<button type="button" class="btn primary" data-act="sync-new">Enter new passphrase</button>' : '<button type="button" class="btn primary" data-act="sync-now">Sync now</button><button type="button" class="btn" data-act="sync-pass">Change passphrase</button>'}<button type="button" class="btn" data-act="sync-off">Turn off sync</button></div>`
           : `<p>Keep the same budget on all your devices. Your data is locked with a passphrase, then saved to a secret gist in your GitHub account. Receipt photos stay on the phone that took them.</p><button type="button" class="btn primary" style="margin-top:12px" data-act="sync-on">Turn on sync</button>`}</section>
       <section class="set"><h2>Backup</h2><p>Saves everything except receipt photos to one file. The file isn’t locked, so keep it somewhere private.</p>
         <div class="btnrow" style="margin-top:12px"><button type="button" class="btn" data-act="backup">Save a backup</button><button type="button" class="btn" data-act="restore">Restore from a backup</button></div></section>
+      ${L.clearable().length ? '<section class="set"><h2>Start over</h2><p>Clear every transaction, then set up again from your statements. Categories, payee rules and payment methods stay.</p><button type="button" class="btn danger" style="margin-top:12px" data-act="clear-tx">Clear transactions</button></section>' : ''}
       <section class="set"><p class="muted">Your data is kept in ${on ? 'this app on your phone. Uninstalling the app deletes it' : 'this browser on this device. Clearing the browser’s site data deletes it'}, so turn on sync or save backups.</p></section>`;
     },
   };
   document.addEventListener('change', async e => {
     const k = e.target.dataset && e.target.dataset.setting;
     if (!k) return;
-    const x = e.target, L = SS.app.L, v = x.type === 'checkbox' ? x.checked : k === 'tithingRatePercent' ? (/^\d{1,3}(\.\d{1,2})?$/.test(x.value.trim()) ? +x.value : NaN) : x.value;
+    const x = e.target, L = SS.app.L, v = x.type === 'checkbox' ? x.checked : k === 'fastOfferingCents' ? (SS.money.parse(x.value) ?? NaN) : k === 'tithingRatePercent' ? (/^\d{1,3}(\.\d{1,2})?$/.test(x.value.trim()) ? +x.value : NaN) : x.value;
     try { await L.saveSettings({ [k]: v }); toast('Saved.'); if (k === 'tithingReminderOn' && v && SS.native.permission !== 'granted') SS.native.askToNotify(); }
-    catch (err) { toast(SS.ui.friendly(err)); x.value = L.settings()[k]; }
+    catch (err) { toast(SS.ui.friendly(err)); x.value = k === 'fastOfferingCents' ? SS.money.plain(L.settings()[k]) : L.settings()[k]; }
   });
 
   actions.notify = () => (SS.native.permission === 'denied' ? toast('Turn on notifications for Senine Saver in your phone’s settings, under Apps.') : SS.native.askToNotify());
@@ -140,6 +166,27 @@
   actions['sync-off'] = async () => { if (await confirmBox({ title: `Turn off sync on ${here()}?`, body: 'Your data stays here and in the gist, but changes won’t reach your other device anymore.', ok: 'Turn off sync' })) { await SS.app.sync.stop(); toast('Sync is off.'); } };
 
   actions.backup = async () => { if (await SS.native.saveFile(`senine-saver-backup-${SS.dates.today()}.json`, JSON.stringify(SS.backup.make(SS.app.store)))) toast('Backup saved.'); };
+  actions['gifts-split'] = async () => {
+    const L = SS.app.L, list = L.unsplitGifts(), usual = SS.money.fmt(L.settings().fastOfferingCents), fast = L.fastCategory().name;
+    if (!(await confirmBox({ title: `Split ${list.length === 1 ? '1 payment' : `${list.length} payments`}?`, body: `${usual} of each one moves from ${L.categoryName(SS.model.FIXED.tithing)} to ${fast}. Payments that are exactly your tithing on something you received are left alone. This changes those months’ budgets and what tithing you owe. You can change any one of them afterwards.`, ok: 'Split' }))) return;
+    const done = await L.splitGifts();
+    toast(`Split ${done.count}.`, { action: 'Undo', onAction: () => done.undo().then(() => toast('They’re back in one piece.'), e => toast(SS.ui.friendly(e))) });
+  };
+  actions['clear-tx'] = async () => {
+    const L = SS.app.L, n = L.store.all('Transaction').length, photos = SS.native.on && L.store.all('Receipt').length;
+    let done;
+    if (!(await openForm({
+      title: 'Clear all transactions?', ok: n ? `Clear ${n}` : 'Clear', danger: true,
+      extra: '<button type="button" class="btn left" data-extra="backup">Save a backup first</button>',
+      body: `<p>This deletes ${!n ? 'nothing you can see, but lets statements you undid or deleted be imported again' : n === 1 ? 'your 1 transaction' : `all ${n} transactions`}${n ? ', including paychecks, card payoffs and starting money' : ''}${photos ? ', and receipts with their photos' : ''}${SS.app.sync.on ? '. It also clears them on your other devices' : ''}.</p>
+        <label class="check"><input type="checkbox" name="assigned"><span>Also take back all the money you’ve assigned to categories</span></label>
+        <p class="hint">If you leave that money assigned, To assign can drop below $0 until your income is back in.</p>`,
+      onExtra: async () => { await actions.backup(); return false; },
+      onSubmit: async v => { done = await L.clearTransactions({ assigned: !!v.assigned }); },
+    }))) return;
+    location.hash = '#import';
+    toast(`${done.count ? `Cleared ${done.count}` : 'Cleared'}. Choose your statements to set up again.`, { action: 'Undo', onAction: () => done.undo().then(() => toast('They’re back.'), e => toast(SS.ui.friendly(e))) });
+  };
   function pickFile() {
     return new Promise(resolve => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => resolve(i.files[0]); i.oncancel = () => resolve(null); i.click(); });
   }

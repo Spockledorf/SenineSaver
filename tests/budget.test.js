@@ -157,6 +157,59 @@ test('a duplicate date, amount and payee is found', async () => {
   assert.equal(a.L.findDuplicate({ ...probe, date: '2026-07-14' }), null);
 });
 
+test('a budget set up before Gym and Home improvement gets them once, in their groups', async () => {
+  const a = await app(), { L, store } = a, later = L.laterStarters();
+  for (const c of later) store.byId.delete(c.id);       // as an older version left it
+  store.touch();
+  assert.equal(L.categories().some(c => c.name === 'Gym'), false);
+  await L.addLaterStarters();
+  const where = n => store.get(store.get(a.cat(n)).groupId).name;
+  assert.equal(where('Subscriptions'), 'Personal'); assert.equal(where('Gym'), 'Personal'); assert.equal(where('Home improvement'), 'Housing');
+  await L.saveCategory({ id: a.cat('Home improvement'), name: 'House projects' });
+  await L.deleteCategory(a.cat('Gym'));
+  await L.addLaterStarters();
+  const names = L.categories().map(c => c.name);
+  assert.ok(!names.includes('Gym')); assert.ok(!names.includes('Home improvement')); assert.ok(names.includes('House projects'));
+});
+
+test('one you made with the same name isn’t doubled, and one unchecked in setup stays out until it’s checked', async () => {
+  const a = await app(), { L, store } = a;
+  for (const c of L.laterStarters()) store.byId.delete(c.id);
+  store.touch();
+  await L.saveCategory({ name: 'gym', groupId: store.get(a.cat('Fun')).groupId });
+  await L.addLaterStarters();
+  assert.equal(L.categories().filter(c => c.name.toLowerCase() === 'gym').length, 1);
+
+  const b = new SS.Ledger(await new SS.Store(new SS.MemoryDB()).open());
+  await b.addStarter([['Personal', ['Fun']]]);
+  await b.addLaterStarters();
+  assert.deepEqual(b.categories().map(c => c.name), ['Fun']);
+  await b.addStarter([['Personal', ['Fun', 'Gym']]]);
+  assert.deepEqual(b.categories().map(c => c.name), ['Fun', 'Gym']);
+});
+
+test('starting over removes only the categories you added, and can be undone', async () => {
+  const a = await app(), { L, store } = a, names = () => L.categories().map(c => c.name).sort(), before = names();
+  await assert.rejects(L.removeOwnCategories(), /haven’t added/);
+  const g = await L.saveGroup({ name: 'Mine' }), personal = store.get(a.cat('Fun')).groupId;
+  const pets = await L.saveCategory({ name: 'Pets', groupId: g }), toys = await L.saveCategory({ name: 'Toys', groupId: personal });
+  await L.saveGoal({ name: 'Trip', groupId: personal, targetCents: 10000 });
+  await a.income(100000); await L.assign('2026-07', pets, 5000); await L.assign('2026-07', toys, 4000);
+  await a.spend('Toys', 1500);
+  assert.ok(before.includes('Subscriptions'), 'starting over keeps it');
+  const full = names(), assign = a.month().toAssign, total = () => a.month().toAssign + [...a.month().cats.values()].reduce((s, c) => s + c.available, 0), money = total();
+  const done = await L.removeOwnCategories();
+  assert.deepEqual([done.deleted, done.archived], [1, 1]);
+  assert.deepEqual(names(), [...before, 'Trip'].sort());
+  assert.equal(store.get(g), null, 'the group it left empty is gone');
+  assert.equal(store.get(toys).archived, true);
+  assert.equal(store.all('Transaction').find(t => t.type === 'expense').categoryId, toys);
+  assert.equal(a.month().toAssign, assign + 5000 + 2500);
+  assert.equal(total(), money);
+  await done.undo();
+  assert.deepEqual(names(), full); assert.ok(store.get(g)); assert.equal(a.month().toAssign, assign);
+});
+
 test('the category last used with a payee is suggested', async () => {
   const a = await app();
   await a.spend('Fun', 100, { payee: 'Costco', date: '2026-07-10' });
@@ -174,4 +227,92 @@ test('dates never move month', () => {
   assert.equal(d.addMonths('2026-01', -1), '2025-12');
   assert.equal(d.isDay('2026-02-30'), false);
   assert.equal(d.ofDate(new Date(2026, 6, 31, 23, 59)), '2026-07-31');
+});
+
+test('Church donations holds Tithing first, then Fast offering and any others', async () => {
+  const a = await app(), { L, store } = a, G = SS.model.FIXED.tithingGroup, list = () => L.categories({ groupId: G }).map(c => c.name);
+  assert.equal(L.groups()[0].name, 'Church donations'); assert.deepEqual(list(), ['Tithing', 'Fast offering']);
+  const m = await L.saveCategory({ name: 'Missionary fund', groupId: G });
+  await L.reorder(m, -1);
+  assert.deepEqual(list(), ['Tithing', 'Missionary fund', 'Fast offering']);
+  await L.reorder(m, -1); assert.equal(list()[0], 'Tithing');
+  await assert.rejects(L.reorder(SS.model.FIXED.tithing, 1), SS.RuleError);
+  await L.removeOwnCategories();
+  assert.deepEqual(list(), ['Tithing', 'Fast offering']);
+  assert.ok(store.get(G));
+});
+
+/* A budget as version 1.8 left it. */
+async function before19() {
+  const a = await app(), { L, store } = a, G = SS.model.FIXED.tithingGroup;
+  store.byId.delete(L.fastCategory().id);
+  store.byId.set(G, { ...store.raw(G), name: 'Tithing' }); store.touch();
+  return { ...a, G, names: () => L.categories({ groupId: G }).map(c => c.name) };
+}
+test('an older budget gets Church donations and Fast offering once, unless its group was renamed', async () => {
+  const a = await before19(), { L, store, G } = a;
+  await L.addLaterStarters();
+  assert.equal(store.get(G).name, 'Church donations'); assert.deepEqual(a.names(), ['Tithing', 'Fast offering']);
+  await L.saveGroup({ id: G, name: 'Tithing' }); await L.deleteCategory(L.fastCategory().id);
+  await L.addLaterStarters();
+  assert.equal(store.get(G).name, 'Tithing', 'your own name stays'); assert.deepEqual(a.names(), ['Tithing']);
+  assert.equal(L.fastUsual(10000), 0);
+});
+test('a Church donations group and fast offerings category made by hand move in with Tithing', async () => {
+  const a = await before19(), { L, store, G } = a;
+  const own = await L.saveGroup({ name: 'Church Donations' }), f = await L.saveCategory({ name: 'Fast Offerings', groupId: own }), o = await L.saveCategory({ name: 'Humanitarian', groupId: own });
+  await L.assign('2026-07', f, 1000);
+  await L.addLaterStarters();
+  assert.deepEqual(a.names().sort(), ['Fast Offerings', 'Humanitarian', 'Tithing']);
+  assert.ok(!store.get(own)); assert.equal(L.groups().filter(g => /church/i.test(g.name)).length, 1);
+  assert.equal(L.fastCategory().id, f); assert.equal(L.budget.month('2026-07').cats.get(f).assigned, 1000); assert.ok(store.get(o));
+});
+
+test('past church payments can be split, and put back', async () => {
+  const a = await app(), { L } = a, T = SS.model.FIXED.tithing, F = L.fastCategory().id;
+  await a.income(100000, { isPaycheck: true });
+  await a.spend('Tithing', 10500); await a.spend('Tithing', 400);
+  const given = () => L.budget.tithing('2026', 10).givenYear, spent = () => a.in('Fast offering').spent;
+  assert.equal(L.unsplitGifts().length, 1, 'one smaller than the fast offering is left alone');
+  const done = await L.splitGifts();
+  assert.equal(done.count, 1); assert.equal(given(), 10400); assert.equal(spent(), 500); assert.equal(L.unsplitGifts().length, 0);
+  await done.undo();
+  assert.equal(given(), 10900); assert.equal(spent(), 0); assert.equal(L.unsplitGifts().length, 1);
+  assert.deepEqual(L.giftParts(500, 500).map(p => p.categoryId), [F]); assert.deepEqual(L.giftParts(500, 0).map(p => p.categoryId), [T]);
+});
+
+test('fast offerings made in another group move in with Tithing once, even when its group was renamed by hand', async () => {
+  const a = await before19(), { L, store, G } = a;
+  await L.saveGroup({ id: G, name: 'Church Donations' });
+  const other = await L.saveGroup({ name: 'Elsewhere' }), f = await L.saveCategory({ name: 'Fast Offerings', groupId: other });
+  await L.addLaterStarters();
+  assert.deepEqual(a.names(), ['Tithing', 'Fast Offerings']); assert.equal(store.get(G).name, 'Church Donations');
+  await L.saveCategory({ id: f, name: 'Fast Offerings', groupId: other });
+  await L.addLaterStarters();
+  assert.equal(store.get(f).groupId, other, 'moved back by hand, it stays');
+  assert.equal(L.categories().filter(c => /fast/i.test(c.name)).length, 1);
+});
+
+test('tithing on a refund isn’t split, and 10% of a paycheck plus the usual amount is', async () => {
+  const a = await app(), { L } = a, d = '2026-07-15';
+  await a.income(100000, { isPaycheck: true, date: '2026-07-14' }); await a.income(30000, { date: '2026-07-10' });
+  assert.equal(L.fastIn(10500, d), 500); assert.equal(L.fastIn(3000, d), 0); assert.equal(L.fastIn(3001, d), 0);
+  assert.equal(L.fastIn(3000, '2026-09-01'), 500, 'too long after'); assert.equal(L.fastIn(8000, d), 500); assert.equal(L.fastIn(200, d), 0); assert.equal(L.fastIn(500, d), 500);
+  await a.spend('Tithing', 3000); await a.spend('Tithing', 10500);
+  assert.deepEqual(L.unsplitGifts().map(t => t.amountCents), [10500]);
+});
+
+test('filling in a month: last month’s amounts, usual spending, and undo', async () => {
+  const a = await app({ today: '2026-07-15' }), { L } = a, row = (n, m = '2026-07') => L.fillRows(m).find(r => r.name === n);
+  await a.income(500000, { date: '2026-01-02' });
+  for (const [m, c] of [['01', 100000], ['02', 100000], ['03', 100000], ['04', 300000], ['05', 100000], ['06', 100000]]) await a.spend('Rent or mortgage', c, { date: `2026-${m}-03` });
+  await a.spend('Clothing', 40050, { date: '2026-05-09' });
+  assert.equal(row('Rent or mortgage').usual, 100000, 'one odd month doesn’t change it');
+  assert.equal(row('Clothing').usual, 6700, 'now and then: spread over six months');
+  assert.equal(row('Fun').usual, 0); assert.equal(row('Tithing'), undefined);
+  await L.assign('2026-07', a.cat('Fun'), 2500);
+  const done = await L.assignAll('2026-07', new Map([[a.cat('Fun'), 3000], [a.cat('Clothing'), 6700], [a.cat('Gym'), 0]]));
+  assert.equal(done.count, 2); assert.equal(a.in('Fun').assigned, 3000); assert.equal(row('Clothing', '2026-08').last, 6700);
+  await done.undo();
+  assert.equal(a.in('Fun').assigned, 2500); assert.equal(a.in('Clothing').assigned, 0);
 });

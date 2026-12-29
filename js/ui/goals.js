@@ -18,7 +18,7 @@
     });
   }
   views.goals = {
-    title: 'Goals', icon: 'goals', computerOnly: true,
+    title: 'Goals', icon: 'goals', more: true,
     render(L) {
       const goals = L.goals();
       return `<div class="head"><h1>Savings goals</h1><span class="grow"></span><button type="button" class="btn primary" data-act="goal">${icon('plus')}New goal</button></div>

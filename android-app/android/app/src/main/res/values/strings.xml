@@ -6,4 +6,10 @@
     <string name="custom_url_scheme">io.github.spockledorf.seninesaver</string>
     <string name="shortcut_snap">Snap a receipt</string>
     <string name="shortcut_add">Add purchase</string>
+    <string name="lock_locked">Senine Saver is locked</string>
+    <string name="lock_open">Unlock</string>
+    <string name="lock_title">Unlock Senine Saver</string>
+    <string name="lock_turn_on">Turn on the app lock</string>
+    <string name="lock_turn_off">Turn off the app lock</string>
+    <string name="lock_gone">Senine Saver’s lock is off, because this phone has no screen lock anymore.</string>
 </resources>
