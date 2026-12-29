@@ -85,11 +85,11 @@ try {
   assert.equal(await w.evaluate(() => { const L = SS.app.L; return L.card(L.methods().find(m => m.kind === 'credit').id).owedCents; }), 9540);
   assert.equal((await txs(w)).filter(t => t[1] === 'cardPayoff').length, 2);
 
-  at('undo, then add again, then it’s all known');
+  at('undo, then it can be added again');
   await w.getByRole('button', { name: 'Undo' }).click(); await has(w, 'Choose PDFs');
   assert.deepEqual(await txs(w), [['Starting money', 'income', 500000]]);
   await w.locator('[data-imp-file]').setInputFiles([card]); await has(w, 'Credit card ending in 1111');
-  await main(w).getByText('then deleted it').first().waitFor();
+  assert.equal(await main(w).getByText('then deleted it').count(), 0);
   await w.reload(); await w.goto(base + '#transactions'); await main(w).getByRole('link', { name: 'Import statements' }).click(); await has(w, 'Choose PDFs');
 
   console.log('Android app');

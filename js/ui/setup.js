@@ -12,10 +12,10 @@
       <button type="button" class="textbtn" data-act="setup-restore">Restore from a backup</button>`);
   }
   function categories() {
-    form(`<h1>Your categories</h1><p>Uncheck what you don’t need. You can rename, add and move them later${SS.native.on ? ' in a web browser' : ''}.</p>
+    form(`<h1>Your categories</h1><p>Uncheck what you don’t need. You can rename, add and move them later.</p>
       ${model.STARTER.map(([g, names], i) => `<fieldset class="block"><legend>${esc(g)}</legend>${names.map(n => `<label class="check"><input type="checkbox" name="g${i}" value="${esc(n)}" checked><span>${esc(n)}</span></label>`).join('')}
         <label class="field">Add your own to ${esc(g)} (separate with commas)<input type="text" name="more${i}"></label></fieldset>`).join('')}
-      <p class="hint" style="margin-top:16px">Tithing is already there. ${SS.app.L.settings().tithingRatePercent}% of each paycheck is set aside for it, and you can change that in Settings.</p>
+      <p class="hint" style="margin-top:16px">Tithing is already there, in ${esc(model.CHURCH)}. ${SS.app.L.settings().tithingRatePercent}% of each paycheck is set aside for it, and you can change that in Settings.</p>
       <p class="error" role="alert"></p><div class="btnrow"><button type="submit" class="btn primary">Next</button></div>`,
     async f => {
       const groups = model.STARTER.map(([g], i) => {

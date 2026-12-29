@@ -84,7 +84,7 @@
     }
     /* Adds built-in records that nobody has edited. Skips any that exist already. */
     async seed(records) {
-      const list = records.filter(r => !this.byId.has(r.id)).map(r => ({ ...r, deleted: false, updatedAt: model.EPOCH, deviceId: '' }));
+      const list = records.filter(r => !this.byId.has(r.id)).map(r => ({ deleted: false, ...r, updatedAt: model.EPOCH, deviceId: '' }));
       if (list.length) await this.write(list, { local: true });
     }
     async write(list, info) {

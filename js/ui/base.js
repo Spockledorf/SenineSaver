@@ -12,6 +12,7 @@
     methods: 'M3 6h18v12H3zM3 10.5h18M7 15h3', goals: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6', categories: 'M4 6h16M4 12h16M4 18h10',
     settings: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4', plus: 'M12 5v14M5 12h14', import: 'M12 4v10.5M7.5 10.5l4.5 4.5 4.5-4.5M4 16v4h16v-4', camera: 'M4 8h4l1.5-2.5h5L16 8h4v11H4zM8.8 13.2a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0',
     left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6', up: 'M6 14.5l6-6 6 6', down: 'M6 9.5l6 6 6-6', x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
+    payees: 'M4 20v-1.5a4.5 4.5 0 0 1 9 0V20M5.5 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16 8h5M16 12h5M16 16h5', repeating: 'M5 11a7 7 0 0 1 12.5-3.5L20 10M20 5v5h-5M19 13a7 7 0 0 1-12.5 3.5L4 14M4 19v-5h5',
     clock: 'M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM12 8v4.5l3 1.8', due: 'M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM12 8v5M12 16v.2',
   };
   const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
@@ -77,12 +78,13 @@
 
   /* ---------------- bits of screens ---------------- */
   const opt = (value, label, on) => `<option value="${esc(value)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
-  function categoryOptions(L, selected, { blank = 'Pick a category', except } = {}) {
+  const NEW = 'new', addOption = () => opt(NEW, 'Add category…');
+  function categoryOptions(L, selected, { blank = 'Pick a category', except, add } = {}) {
     const tree = L.tree();
     const chosen = selected && L.store.raw(selected);
     const hidden = chosen && !L.categories().some(c => c.id === selected);     // archived since it was used
     return (blank ? opt('', blank, !selected) : '') + (hidden ? opt(selected, L.categoryName(selected), true) : '')
-      + tree.filter(g => g.cats.length).map(g => `<optgroup label="${esc(g.group.name)}">${g.cats.filter(c => c.id !== except).map(c => opt(c.id, c.name, c.id === selected)).join('')}</optgroup>`).join('');
+      + tree.filter(g => g.cats.length).map(g => `<optgroup label="${esc(g.group.name)}">${g.cats.filter(c => c.id !== except).map(c => opt(c.id, c.name, c.id === selected)).join('')}</optgroup>`).join('') + (add ? addOption() : '');
   }
   const chips = (name, list, value) => `<div class="chips">${list.map(([v, l]) => `<label class="chip"><input type="radio" name="${name}" value="${esc(v)}"${v === value ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>`;
   const moneyInput = (name, cents, attrs = '') => `<input type="text" name="${name}" inputmode="decimal" value="${cents == null ? '' : money.plain(cents)}" ${attrs}>`;
@@ -108,5 +110,5 @@
     try { await actions[a.dataset.act](a, e); } catch (err) { toast(friendly(err)); }
   });
 
-  SS.ui = { $, $$, esc, icon, toast, friendly, openForm, confirmBox, opt, categoryOptions, chips, moneyInput, readMoney, monthNav, amt, meter, actions, views, state: { view: 'dashboard', month: null } };
+  SS.ui = { $, $$, esc, icon, toast, friendly, openForm, confirmBox, opt, categoryOptions, NEW, addOption, chips, moneyInput, readMoney, monthNav, amt, meter, actions, views, state: { view: 'dashboard', month: null } };
 })(globalThis);

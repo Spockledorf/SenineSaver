@@ -65,7 +65,8 @@ Payment options are direct ACH, debit card and credit card, plus cash. Don't ass
 
 ### Tithing
 
-- The app has a built-in **Tithing** category, in its own group at the top of the budget. It can be renamed but not archived or deleted.
+- The app has a built-in **Tithing** category, in a **Church donations** group at the top of the budget. It can be renamed but not archived, deleted or moved to another group. The group also starts with **Fast offering**, and can hold other categories.
+- Tithing and a fast offering given in one payment are one transaction split between the two. The usual fast offering is in Settings. Only the tithing part counts toward tithing owed.
 - The tithing rate is 10% by default, set in Settings.
 - When a paycheck is saved, the app assigns 10% of it to Tithing straight away, rounded to the cent, before the rest goes to To assign. The user can change that amount on the confirmation that follows.
 - The user records each donation as an expense in the Tithing category, with any payment method.
@@ -123,13 +124,15 @@ Receipt parsing will be imperfect, and the review screen is the safety net. Keep
 | Screen | App | What it does |
 | --- | --- | --- |
 | Dashboard | Windows, Android | The month's spent vs budgeted per category, what's left overall and per category, To assign, month-over-month spending by category, top payees, goal progress, tithing owed and given this year, and card payoff reminders |
-| Budget | Windows (read-only on Android) | Each category's assigned, spent and available amounts; To assign; move money between categories |
+| Budget | Windows, Android | Each category's assigned, spent and available amounts; To assign; move money between categories |
 | Transactions | Both | List with search and filters by month, category, payee, payment method and payoff status; edit, split and delete |
 | Add transaction | Both | Typed entry for expense, income (with the paycheck flag), refund or card payoff, with the optional Split |
 | Receipt capture and review | Android | Camera or gallery, parsed fields beside the photo, category and Split |
 | Payment methods | Windows, Android | Add direct ACH, debit card, credit card and cash methods; set each credit card's reminder delay; see what each card owes |
-| Goals | Windows | Create goals, fund them, see progress |
-| Categories | Windows | Add, rename, group, reorder and archive categories |
+| Goals | Windows, Android | Create goals, fund them, see progress |
+| Categories | Windows, Android | Add, rename, group, reorder and archive categories; remove all the added ones at once |
+| Payees | Both | Everyone paid, with a category to always use and a way to move past purchases |
+| Repeating charges | Both | Subscriptions and bills found from past purchases, with the next expected date and the total per month |
 | Settings | Both | Sync setup, encryption passphrase, reminder time, tithing rate and optional tithing reminder, backup and restore |
 
 ### First run
@@ -145,7 +148,7 @@ Every record has `id` (UUID), `updatedAt` (UTC timestamp), `deviceId` and `delet
 | Record | Fields |
 | --- | --- |
 | CategoryGroup | name, sortOrder, archived |
-| Category | groupId, name, sortOrder, isGoal, isTithing, archived |
+| Category | groupId, name, sortOrder, isGoal, isTithing, archived, payees (the ones that always go in it) |
 | Goal | categoryId, targetCents, targetDate (optional) |
 | MonthAssignment | month (`YYYY-MM`), categoryId, assignedCents |
 | PaymentMethod | name, kind (ach, debit, credit or cash), reminderDelayDays (credit cards only, default 2) |
@@ -154,7 +157,7 @@ Every record has `id` (UUID), `updatedAt` (UTC timestamp), `deviceId` and `delet
 | Receipt | store, date, subtotalCents, taxCents, totalCents, rawText, photoPath (on the phone only) |
 | ReceiptItem | receiptId, description, amountCents, categoryId |
 | CardPurchaseStatus | transactionId, status (waitingToPost, readyToPay or paid), paidCents, payoffTransactionIds |
-| Settings | reminderTime, tithingRatePercent (default 10), tithingReminderOn (default off), passphrase hint (never the passphrase itself) |
+| Settings | reminderTime, tithingRatePercent (default 10), tithingReminderOn (default off), fastOfferingCents (default 500), passphrase hint (never the passphrase itself) |
 
 - Archive a category instead of deleting it when it has transactions.
 - A split transaction's splits must add up to its amount. Enforce this in the data layer, not only in the UI.

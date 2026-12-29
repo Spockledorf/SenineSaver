@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const SS = root.SS, { money, dates, model, need } = SS;
-  const { $, $$, esc, icon, openForm, confirmBox, toast, chips, opt, categoryOptions, moneyInput, readMoney, actions } = SS.ui;
+  const { $, $$, esc, icon, openForm, confirmBox, toast, chips, opt, categoryOptions, NEW, moneyInput, readMoney, actions } = SS.ui;
 
   /* A blank or unreadable box counts as nothing while typing; saving checks it properly. */
   const soft = t => money.parse(t) || 0;
@@ -24,7 +24,7 @@
     }
     const d = {
       type: o.type || 'expense', amount: plain(o.amountCents), payee: o.payee || '', date: today, methodId: o.methodId || L.lastMethodId() || '', categoryId: o.categoryId || '', catTouched: !!o.categoryId,
-      isPaycheck: true, note: '', split: false, items: [], tax: '', fees: '', discount: '', picks: null, unsure: new Set(),
+      isPaycheck: true, note: '', split: !!o.items, items: (o.items || []).map(i => ({ description: i.description, price: plain(i.amountCents), categoryId: i.categoryId })), tax: '', fees: '', discount: '', picks: null, unsure: new Set(),
     };
     if (r) {
       const p = r.parsed, map = { store: 'payee', total: 'amount' };
@@ -55,8 +55,17 @@
         };
         draw();
         if (!SS.native.on || !review) { const a = form.elements.amount; if (a && !d.amount) a.focus(); }
+        /* "Add category…" in any of the category lists: makes one and picks it there. */
+        const addCategory = async x => {
+          const { item } = x.dataset, diff = x.id === 'diff-cat', id = await SS.ui.categoryForm();
+          if (id && item !== undefined) d.items[+item].categoryId = id;
+          else if (id && !diff) { d.categoryId = id; d.catTouched = true; }
+          draw(diff ? '#diff-cat' : item !== undefined ? `[data-item="${item}"][data-key=categoryId]` : '[name=categoryId]');
+          if (id && diff && $('#diff-cat', form)) $('#diff-cat', form).value = id;
+        };
         form.addEventListener('input', e => {
           const x = e.target, n = x.name;
+          if (x.tagName === 'SELECT' && x.value === NEW) return addCategory(x);
           if (x.id === 'diff-cat') return;       // redrawing the totals would undo the choice
           if (n === 'type') { d.type = x.value; if (d.type === 'cardPayoff') pickCard(L, d); else if (d.type !== 'income' && !L.store.get(d.methodId)) d.methodId = L.lastMethodId() || ''; return draw('[name=type]:checked'); }
           if (x.dataset.item !== undefined) { const it = d.items[+x.dataset.item]; it[x.dataset.key] = x.value || (x.dataset.key === 'categoryId' ? null : ''); }
@@ -133,7 +142,7 @@
       return `${top}${amount}${payee('From')}<label class="check"><input type="checkbox" name="isPaycheck"${d.isPaycheck ? ' checked' : ''}><span>This is a paycheck. Set aside ${L.settings().tithingRatePercent}% for ${esc(L.categoryName(model.FIXED.tithing))}.</span></label>
         ${date}${methods.length ? methodBlock('Paid into (optional)', [['', 'Not set'], ...methods]) : ''}${noteBox}`;
     }
-    const cat = `<label class="field">${d.split ? 'Category for items you don’t move' : type === 'refund' ? 'Category of the original purchase' : 'Category'}<select name="categoryId">${categoryOptions(L, d.categoryId)}</select></label>`;
+    const cat = `<label class="field">${d.split ? 'Category for items you don’t move' : type === 'refund' ? 'Category of the original purchase' : 'Category'}<select name="categoryId">${categoryOptions(L, d.categoryId, { add: true })}</select></label>`;
     const captured = d.photo && !d.split ? `<div class="two"><label class="field">Subtotal<input type="text" inputmode="decimal" name="subtotal" value="${esc(d.subtotal)}" class="${un('subtotal')}">${note('subtotal')}</label><label class="field">Tax<input type="text" inputmode="decimal" name="tax" value="${esc(d.tax)}" class="${un('tax')}">${note('tax')}</label></div>` : '';
     return `${top}${amount}${payee('Payee')}${captured}${cat}
       ${d.split ? split(L, d) : `<button type="button" class="textbtn" data-ed="split-on">Split between categories</button>`}
@@ -143,7 +152,7 @@
   function split(L, d) {
     const rows = d.items.map((it, i) => `<div class="item"><input type="text" data-item="${i}" data-key="description" value="${esc(it.description)}" placeholder="Item" aria-label="Item ${i + 1}" maxlength="200">
       <input type="text" inputmode="decimal" data-item="${i}" data-key="price" value="${esc(it.price)}" placeholder="0.00" aria-label="Price of item ${i + 1}" style="text-align:right">
-      <select data-item="${i}" data-key="categoryId" aria-label="Category of item ${i + 1}">${opt('', d.categoryId ? L.categoryName(d.categoryId) : 'Same as above', !it.categoryId)}${categoryOptions(L, it.categoryId, { blank: '', except: d.categoryId && it.categoryId !== d.categoryId ? d.categoryId : undefined })}</select>
+      <select data-item="${i}" data-key="categoryId" aria-label="Category of item ${i + 1}">${opt('', d.categoryId ? L.categoryName(d.categoryId) : 'Same as above', !it.categoryId)}${categoryOptions(L, it.categoryId, { blank: '', add: true, except: d.categoryId && it.categoryId !== d.categoryId ? d.categoryId : undefined })}</select>
       <button type="button" class="iconbtn" data-ed="item-rm" data-i="${i}" aria-label="Remove item ${i + 1}">${icon('x')}</button></div>`).join('');
     const box = (n, l) => `<label>${l}<input type="text" inputmode="decimal" name="${n}" value="${esc(d[n])}" placeholder="0.00"${d.unsure.has(n) ? ' class="unsure"' : ''}></label>`;
     return `<div class="items"><div class="goal-top"><h3>Items</h3><button type="button" class="textbtn" data-ed="split-off">Don’t split</button></div>
@@ -159,7 +168,7 @@
     const extra = soft(d.tax) + soft(d.fees) - soft(d.discount);
     if (!off) return `<div class="sum"><ul>${lines}</ul>${extra ? '<p class="hint">Tax, fees and discounts are shared out by price.</p>' : ''}</div>`;
     return `<div class="sum off"><p><strong>${money.fmt(Math.abs(off))} ${off > 0 ? 'of the total isn’t in the items yet' : 'more in the items than the total'}.</strong> Fix the items, or put the difference in a category.</p>
-      <div class="btnrow"><select id="diff-cat" aria-label="Category for the difference">${categoryOptions(L, d.categoryId)}</select><button type="button" class="btn small" data-ed="diff">Add the difference</button></div></div>`;
+      <div class="btnrow"><select id="diff-cat" aria-label="Category for the difference">${categoryOptions(L, d.categoryId, { add: true })}</select><button type="button" class="btn small" data-ed="diff">Add the difference</button></div></div>`;
   }
 
   function owes(L, d) {
@@ -220,7 +229,10 @@
 
   actions.add = () => editTransaction();
   actions.payoff = a => editTransaction({ type: 'cardPayoff', methodId: a.dataset.card });
-  actions.give = a => editTransaction({ categoryId: model.FIXED.tithing, amountCents: +a.dataset.cents });
+  actions.give = a => {
+    const L = SS.app.L, owed = +a.dataset.cents, fast = L.fastUsual(Infinity);
+    return editTransaction({ categoryId: model.FIXED.tithing, amountCents: owed + fast, ...(fast ? { items: L.giftParts(owed + fast, fast) } : {}) });
+  };
   actions.snap = () => SS.native.snap();
   SS.ui.editTransaction = editTransaction;
 })(globalThis);

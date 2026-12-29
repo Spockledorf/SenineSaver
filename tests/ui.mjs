@@ -126,10 +126,10 @@ try {
   await shot(w, '03-tithing');
   await press(w, 'Done'); await gone(w);
   await has(w, '$123.46'); await has(w, '$1,111.10');
-  await w.getByRole('button', { name: 'Record tithing given' }).click();
-  assert.equal(await field(w, 'Amount').inputValue(), '123.46');
+  await w.getByRole('button', { name: 'Record tithing and fast offering' }).click();
+  assert.equal(await field(w, 'Amount').inputValue(), '128.46');
   await field(w, 'Payee').fill('Church'); await dlg(w).getByText('Checking debit').click(); await press(w, 'Save'); await gone(w);
-  assert.equal(await main(w).getByRole('button', { name: 'Record tithing given' }).count(), 0);
+  assert.equal(await main(w).getByRole('button', { name: /^Record tithing/ }).count(), 0);
 
   at('card purchase, duplicate warning, category suggestion');
   await add(w, { amount: '50', payee: 'Corner Market', category: 'Groceries', method: 'Visa' }); await gone(w);

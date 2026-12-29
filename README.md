@@ -33,14 +33,18 @@ data is ever in either.
 
 ## Using it
 
+- **Fill in a month:** **Budget > Fill in** lists every category, starting from last month's amounts or what you usually spend, to change and assign all at once.
 - **Dashboard:** money left this month, progress in each category, tithing, card totals, month-to-month spending, top payees and goals.
-- **Budget:** give this month's money to categories until **Left to assign** is $0. What's left in a category rolls into next month. Do this on the web page; the Android app shows the budget but doesn't change it.
+- **Budget:** give this month's money to categories until **Left to assign** is $0. What's left in a category rolls into next month. **Move money** and **Goals** are on the same screen.
+- **Categories:** **Budget > Edit categories** adds, renames, moves and removes them, on the web page and Android. **Remove the ones I added** goes back to the categories the app came with.
 - **Income:** mark income as a paycheck and 10% is set aside for tithing. Change the amount on that paycheck, or the percent in Settings.
 - **Credit cards:** a purchase comes out of its category the day you buy. It shows as *waiting to post* for 2 days, then *ready to pay*. Recording a payoff doesn't count as spending again.
 - **Refunds:** money goes back to the category. On a card, a refund also lowers what you owe.
 - **Splits:** a purchase can cover several categories by typing amounts, by items, or from a receipt. Tax, fees and discounts are shared across the items in proportion.
 - **Receipts (Android app):** tap **Snap**, photograph the receipt, check what was read, then save. The phone reads the photo itself. If reading fails, type the total and keep the photo.
 - **Import statements:** choose bank or credit card statements saved as PDFs, check what was read, and add it all at once. See below.
+- **Payees:** **Transactions > Payees** lists everyone you've paid. Pick one to always use the same category for it, or to move its past purchases to another category.
+- **Repeating charges:** **Transactions > Repeating charges** finds what charges you about the same amount every month, 3 months or year, with the next expected date and the total per month.
 - **Goals:** a target amount and date tied to a category, with the amount needed each month.
 - **Colors:** in Settings, pick light or dark, a color theme and an accent color. On Android 12 or newer, the app starts with the phone's own colors and follows them when they change. Each device keeps its own choice; it isn't synced or in backups.
 
@@ -50,10 +54,15 @@ Open **Import statements** on the web page, or **Transactions > Import** on a ph
 never uploaded. Nothing is added until you tap **Add to budget**, and you can undo it right after.
 
 - **Checking the reading:** what was read has to add up from the statement's opening balance to its closing balance. If it doesn't, the app says how far off it is.
+- **Correcting it:** tap **View PDF** to see the statement with every line that was read highlighted, and tap a line to fix its date, payee, amount or kind, or remove it. **Add a missing one** and **Balances** fill in what wasn't read. The PDF is kept in memory only until you add or remove that statement.
 - **Which statements work:** the app looks for a date, a description and an amount on each line instead of knowing particular banks, so many layouts work. Scanned statements and PDFs with a password don't.
-- **Categories:** the app suggests one from the payee, and remembers what you pick. If you rename a payee afterwards, later statements use your name for it.
+- **Categories:** the app suggests one from the payee, and remembers what you pick. If none fits, pick **Add category…** at the end of the list. If you rename a payee afterwards, later statements use your name for it.
+- **Debit card and checking:** they spend the same money, but can be separate payment methods. Pick the account's debit card above its list, and purchases the statement marks as debit card go under it. Check or uncheck **Paid with** on any that are wrong. For an account without a card, pick **No card**.
 - **Counted once:** card payments that show up on both the card and checking statements are recorded once, as a payoff. Transfers between your accounts, purchases you already typed in and statements you already imported start as **Don't add**.
-- **What a card owed before:** the first statement for a card adds its opening balance as one purchase. If you import the statement before it later, the real purchases replace it.
+- **What a card owed before:** the first statement for a card adds its opening balance as one purchase, in a category called **Card balance**. Don't leave it out, or the app will show too little owed on the card. If you import the statement before it later, the real purchases replace it.
+- **Church payments:** tithing and a fast offering given in one payment are split between the two categories. The fast offering is the usual amount in Settings ($5.00 to begin with, 0 to stop splitting), the rest is tithing, and you can change it on each payment before adding it. One that's exactly the tithing on something you received around then isn't split. **Settings > Split past church payments** does the same for ones already added.
+- **Starting over:** **Settings > Clear transactions** deletes them all and keeps your categories, payee rules and payment methods. Then import your oldest statements first, or all of them at once.
+- **Starting money:** if you haven't entered any, each account's first statement adds its opening balance as starting money. Include your savings statements so that money counts too.
 - **Before your budget started:** starting money already reflects anything older. The app can move the starting money back so nothing counts twice, or leave those transactions out.
 
 ## Where your data lives

@@ -19,7 +19,7 @@ Payments, Credits and Adjustments
 06/12\tONLINE PAYMENT, THANK YOU\t-$31.10
 06/20\t06/21\tBIGMART MKTPL*ZZ99YY881 SEATTLE WA\t-$12.00
 Standard Purchases
-05/30\t05/30\tEXAMPLE FUEL #1343\tSPRINGFIELD\tID\t$31.10
+05/30\t05/30\tEXAMPLE FUEL #0101\tSPRINGFIELD\tID\t$31.10
 06/05\t06/06\tEXAMPLE DINER\tSPRINGFIELD\tID\t$18.50
 06/10\t06/10\tBIGMART MKTPL*CX82Z4IS3 SEATTLE WA\t$74.90
 06/14\t06/15\tEXAMPLE ARCADE 77123 SPRINGFIELD ID\t$7.00
@@ -37,7 +37,7 @@ Payments, Credits and Adjustments
 05/04\tONLINE PAYMENT, THANK YOU\t-$25.00
 Standard Purchases
 05/08\t05/08\tEXAMPLE GROCER\tSPRINGFIELD\tID\t$60.00
-05/19\t05/19\tEXAMPLE FUEL #1343\tSPRINGFIELD\tID\t$40.00
+05/19\t05/19\tEXAMPLE FUEL #0101\tSPRINGFIELD\tID\t$40.00
 `.trim().split('\n');
 exports.cardWords = `
 Example Rewards Card ending in 4444
@@ -107,6 +107,25 @@ Billing Period: 12/20/25-01/19/26
 Previous balance\t$0.00
 New balance\t$30.00
 Minimum payment due\t$25.00
-12/30\t12/31\tEXAMPLE FUEL #1343\tSPRINGFIELD\tID\t$10.00
+12/30\t12/31\tEXAMPLE FUEL #0101\tSPRINGFIELD\tID\t$10.00
 01/04\t01/05\tEXAMPLE DINER\tSPRINGFIELD\tID\t$20.00
+`.trim().split('\n');
+/* A rewards box printed beside the list lands on the same lines. */
+exports.cardBeside = `
+EXAMPLE CARD SERVICES
+Card number ending in: 8888
+Billing Period: 05/28/26-06/27/26
+New balance as of 06/27/26:\t$45.00
+Minimum payment due:\t$25.00
+Previous balance\t$100.00
+Credit limit\t$2,000.00
+Payments, Credits and Adjustments
+06/03\tONLINE PAYMENT, THANK YOU\t-$60.00
+06/10\tONLINE PAYMENT, THANK YOU\t-$25.00\tYour 2026 example reward
+certificate amount................................ -$12.00
+06/15\tONLINE PAYMENT, THANK YOU\t-$15.00\tEarned this period.................................. +$1.68
+Standard Purchases
+06/12\t06/12\tEXAMPLE FUEL #0101\tSPRINGFIELD\tID\t$20.00\t5% on gas at Example ............................. +$1.00
+06/20\t06/20\tEXAMPLE DINER\tSPRINGFIELD\tID\t$25.00
+3% on restaurants .................................. +$0.68
 `.trim().split('\n');
